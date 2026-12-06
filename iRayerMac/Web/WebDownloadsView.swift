@@ -47,6 +47,9 @@ struct WebDownloadsView: View {
                         .padding(.top, 12)
                     ContentUnavailableView("받은 영상 없음", systemImage: "arrow.down.circle",
                                            description: Text("웹 탐색에서 찾은 영상을 받으면 여기에 나타납니다."))
+                        // 바뀜 (2026-12-07, 사용자: 제목이 안내 바로 위에 달라붙음): 안내가 제 크기만 차지해 VStack 째 가운데로 와서
+                        // 제목도 화면 가운데 쪽에 떴다. 안내가 남은 자리를 다 채우게 해 제목을 맨 위 왼쪽으로
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 List {
