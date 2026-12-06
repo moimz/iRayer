@@ -244,15 +244,33 @@ final class AppLock {
         if window?.isHidden != false { backdrop = Self.blurredSnapshot(of: window?.windowScene, except: window) }
         window?.isHidden = false
         if mode != .privacy { window?.makeKey() }
+        updateOrientationLock()
     }
 
     private func dismiss() {
         mode = nil
         backdrop = nil
+        updateOrientationLock()
         guard let window, !window.isHidden else { return }
         window.isHidden = true
         // 자판 입력을 앱 본 창으로 돌려준다
         window.windowScene?.windows.first { $0 !== window && !$0.isHidden }?.makeKey()
+    }
+
+    /// 바뀜 (2026-12-07, 사용자: 가로에서도 PIN 자판이 나오면 세로로, 풀리면 다시 가로로): 아이폰에서 암호·PIN 을 받는 덮개
+    /// (잠김·확인·정하기·성인 등급 PIN)가 떠 있는 동안은 세로로 고정한다. 흐리게만 덮을 때(앱 전환 화면)는 그대로.
+    /// 풀면 고정을 풀어, 기기를 가로로 들고 있으면 iOS 가 다시 가로로 돌린다.
+    private func updateOrientationLock() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let lock = mode != nil && mode != .privacy
+        let mask: UIInterfaceOrientationMask = lock ? .portrait : .all
+        guard AppDelegate.orientationMask != mask else { return }
+        AppDelegate.orientationMask = mask
+        guard let scene = window?.windowScene else { return }
+        for window in scene.windows {
+            window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+        if lock { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) }
     }
 }
 

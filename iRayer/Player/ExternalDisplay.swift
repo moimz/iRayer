@@ -21,6 +21,13 @@ final class ExternalDisplay {
 
 /// 외부 화면 장면을 만든다. 앱 본 화면은 SwiftUI 가 그대로 만든다.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// 앱이 허락하는 화면 방향 (2026-12-07, 사용자): 아이폰에서 앱 잠금·PIN 자판이 떠 있는 동안 세로로 고정한다 (AppLock.updateOrientationLock)
+    static var orientationMask: UIInterfaceOrientationMask = .all
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.orientationMask
+    }
+
     // 바뀜 (2026-11-12, 사용자): 맥에서 오는 알림 — 앱을 보고 있을 때도 배너로, 켜 둔 구독을 다시 단다
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = Notice.Presenter.shared
