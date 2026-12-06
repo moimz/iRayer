@@ -132,6 +132,9 @@ final class PlayerModel {
             if ambientHidden { surfaceChangedAt = Date() }
         }
     }
+    /// 앰비언트를 그릴 곳 (화면 좌표, null 이면 화면 전체). 바뀜 (2026-12-07, 사용자: 안전 영역 안에서 재생을 켜면 위아래·좌우가
+    /// 다 비어 네 띠가 액자처럼 보임): 아이폰에서 그 설정을 켜면 안전 영역 안쪽만 채우고, 아일랜드 쪽 여백은 까맣게 둔다
+    var ambientArea = CGRect.null
     /// 레터박스를 채울 영상의 작은 스냅숏 (흐리게 늘려 깐다)
     var ambientImage: UIImage?
     /// 회전하는 동안 앰비언트를 숨긴다 (updateAmbient 가 크기가 0.5초 그대로면 푼다)
@@ -1009,7 +1012,8 @@ final class PlayerModel {
         guard NSApp.occlusionState.contains(.visible) || NSApp.isActive else { return }
         #endif
         if ambientHidden, Date().timeIntervalSince(surfaceChangedAt) > 0.5 { ambientHidden = false }
-        let hasLetterbox = videoFrame.width < surfaceSize.width - 4 || videoFrame.height < surfaceSize.height - 4
+        let area = ambientArea.isNull ? CGRect(origin: .zero, size: surfaceSize) : ambientArea
+        let hasLetterbox = videoFrame.width < area.width - 4 || videoFrame.height < area.height - 4
         guard AppSettings.shared.ambientLetterbox, hasLetterbox, videoSize != .zero else {
             if ambientImage != nil { ambientImage = nil }
             return

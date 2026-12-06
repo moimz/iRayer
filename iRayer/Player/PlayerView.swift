@@ -67,7 +67,7 @@ struct PlayerView: View {
                 .id(ObjectIdentifier(model))
                 .ignoresSafeArea()
             if !external.isConnected {
-                AmbientLetterbox(image: model.ambientImage, videoFrame: model.videoFrame)
+                AmbientLetterbox(image: model.ambientImage, videoFrame: model.videoFrame, area: model.ambientArea)
                     .ignoresSafeArea()
                     // 바뀜 (2026-11-28, 사용자): 회전하는 동안은 바로 숨기고, 자리 잡은 뒤 천천히 다시 보인다
                     .opacity(model.ambientHidden ? 0 : 1)
@@ -462,6 +462,8 @@ private struct PlayerControls: View {
 private struct AmbientLetterbox: View {
     let image: UIImage?
     let videoFrame: CGRect
+    /// 채울 곳 (null 이면 화면 전체). 바뀜 (2026-12-07, 사용자): 안전 영역 안에서 재생이면 안전 영역 안쪽만
+    var area = CGRect.null
 
     var body: some View {
         GeometryReader { geometry in
@@ -483,34 +485,35 @@ private struct AmbientLetterbox: View {
     @ViewBuilder
     private func bars(_ edges: AmbientEdges, in size: CGSize) -> some View {
         let frame = videoFrame
+        let fill = area.isNull ? CGRect(origin: .zero, size: size) : area
         // VLC 가 그린 검은 띠가 가장자리에 1pt 남지 않도록 영상 쪽으로 살짝 겹친다
         let overlap: CGFloat = 1
-        if frame.height < size.height - 4 {
-            let top = frame.minY + overlap
-            let bottom = size.height - frame.maxY + overlap
+        if frame.height < fill.height - 4 {
+            let top = frame.minY - fill.minY + overlap
+            let bottom = fill.maxY - frame.maxY + overlap
             if top > overlap {
                 strip(edges.top, horizontal: true, fadeTo: .top)
                     .frame(width: frame.width, height: top)
-                    .position(x: frame.midX, y: top / 2)
+                    .position(x: frame.midX, y: fill.minY + top / 2)
             }
             if bottom > overlap {
                 strip(edges.bottom, horizontal: true, fadeTo: .bottom)
                     .frame(width: frame.width, height: bottom)
-                    .position(x: frame.midX, y: size.height - bottom / 2)
+                    .position(x: frame.midX, y: fill.maxY - bottom / 2)
             }
         }
-        if frame.width < size.width - 4 {
-            let left = frame.minX + overlap
-            let right = size.width - frame.maxX + overlap
+        if frame.width < fill.width - 4 {
+            let left = frame.minX - fill.minX + overlap
+            let right = fill.maxX - frame.maxX + overlap
             if left > overlap {
                 strip(edges.left, horizontal: false, fadeTo: .leading)
                     .frame(width: left, height: frame.height)
-                    .position(x: left / 2, y: frame.midY)
+                    .position(x: fill.minX + left / 2, y: frame.midY)
             }
             if right > overlap {
                 strip(edges.right, horizontal: false, fadeTo: .trailing)
                     .frame(width: right, height: frame.height)
-                    .position(x: size.width - right / 2, y: frame.midY)
+                    .position(x: fill.maxX - right / 2, y: frame.midY)
             }
         }
     }

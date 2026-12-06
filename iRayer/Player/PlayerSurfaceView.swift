@@ -351,6 +351,9 @@ final class PlayerSurfaceView: UIView, UIGestureRecognizerDelegate {
             model.videoFrame = frame
             model.surfaceSize = bounds.size
         }
+        // 바뀜 (2026-12-07, 사용자): 안전 영역 안에서 재생이면 앰비언트도 그 안쪽만 (아일랜드 쪽 여백은 까맣게)
+        let area = containRect == bounds ? CGRect.null : containRect
+        if model.ambientArea != area { model.ambientArea = area }
 
         // 자막을 보이는 영상 아래쪽에 붙이기 위해, 화면 아래에서 영상 아래쪽 가장자리까지의 거리를 알린다
         let videoBottom = bounds.midY + zoomOffset.y + fittedSize.height * scale / 2
