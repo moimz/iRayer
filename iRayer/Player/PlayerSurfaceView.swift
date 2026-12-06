@@ -109,8 +109,12 @@ final class PlayerSurfaceView: UIView, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        videoView.bounds = CGRect(origin: .zero, size: bounds.size)
-        videoView.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        // 바뀜 (2026-12-07, 사용자: 앰비언트를 안쪽만 그리자 영상이 안전 영역 밖으로 넘쳐 보임): 크기 계산만 안전 영역으로 바꾸고
+        // 영상 뷰는 화면 크기 그대로라 VLC 가 화면 전체에 맞춰 그렸다 (좌우 앰비언트가 넘친 가장자리를 덮어 가려졌던 것).
+        // 영상 뷰 자체를 containRect 크기로 둔다 (가운데는 같다). 확대(cover·핀치)는 이 크기에서 transform 으로 키운다
+        let contain = containRect
+        videoView.bounds = CGRect(origin: .zero, size: contain.size)
+        videoView.center = CGPoint(x: contain.midX, y: contain.midY)
         applyZoom()
         attachWhenSized()
     }
@@ -143,7 +147,7 @@ final class PlayerSurfaceView: UIView, UIGestureRecognizerDelegate {
     /// (조작 단추가 숨으며 다시 배치될 때 4초쯤에야 맞춰짐, 화면 크기 기록으로 확인). 크기가 다르면 바로 다시 배치한다.
     /// 첫 장면이 늦게 나오는 NAS 영상은 그동안 화면이 까매서 안 보였다. PlayerModel 이 재생 상태를 갱신할 때마다 부른다.
     func syncVideoViewSize() {
-        guard videoView.bounds.size != bounds.size else { return }
+        guard videoView.bounds.size != containRect.size else { return }
         setNeedsLayout()
         layoutIfNeeded()
     }
