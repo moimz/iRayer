@@ -98,6 +98,12 @@ final class AppSettings {
         didSet { defaults.set(ambientLetterbox, forKey: Keys.ambientLetterbox) }
     }
 
+    /// 아이폰: 기본 화면 크기(가장 작은 크기)를 안전 영역 안에 맞추기 — 가로에서 넓은 영상 끝을 다이내믹 아일랜드가 가리지 않게.
+    /// 두 번 탭(꽉 채움)·핀치 확대는 켜도 화면 전체를 쓴다 (2026-12-07, 사용자)
+    var playInSafeArea: Bool {
+        didSet { defaults.set(playInSafeArea, forKey: Keys.playInSafeArea) }
+    }
+
     /// 재생 화면에 디버그 정보(연결·받는 속도·버퍼·VLC 상태) 보이기 (2026-11-28, 사용자: 느리거나 NAS 가 시끄러울 때 보려고)
     var playerDebugInfo: Bool {
         didSet { defaults.set(playerDebugInfo, forKey: Keys.playerDebugInfo) }
@@ -185,6 +191,7 @@ final class AppSettings {
             Keys.networkBufferSeconds: 10,
             Keys.keepScreenOn: false,
             Keys.ambientLetterbox: true,
+            Keys.playInSafeArea: true,
             Keys.subtitleScale: 1.0,
             Keys.comicAutoSeconds: 10,
             Keys.textSize: 18.0,
@@ -199,6 +206,7 @@ final class AppSettings {
         networkBufferSeconds = defaults.integer(forKey: Keys.networkBufferSeconds)
         keepScreenOn = defaults.bool(forKey: Keys.keepScreenOn)
         ambientLetterbox = defaults.bool(forKey: Keys.ambientLetterbox)
+        playInSafeArea = defaults.bool(forKey: Keys.playInSafeArea)
         playerDebugInfo = defaults.bool(forKey: Keys.playerDebugInfo)
         subtitleFont = defaults.string(forKey: Keys.subtitleFont).flatMap(SubtitleFont.init) ?? .system
         subtitleScale = defaults.double(forKey: Keys.subtitleScale)
@@ -222,6 +230,7 @@ final class AppSettings {
         static let networkBufferSeconds = "networkBufferSeconds"
         static let keepScreenOn = "keepScreenOn"
         static let ambientLetterbox = "ambientLetterbox"
+        static let playInSafeArea = "playInSafeArea"
         static let playerDebugInfo = "playerDebugInfo"
         static let subtitleFont = "subtitleFont"
         static let subtitleScale = "subtitleScale"

@@ -1,52 +1,50 @@
 import SwiftUI
 
 /// 설정 → 에이전트: 라이브러리의 파일이 무슨 작품인지 물어볼 곳 (docs/에이전트 규약.md)
-struct AgentSettings: View {
+/// 바뀜 (2026-12-07, 사용자: 설정 정리): 화면 하나에서 칸 하나로 — 라이브러리 묶음(LibraryGroupSettings)에 놓는다.
+///   시트·확인 창은 늘 있는 "에이전트 추가" 줄에 붙인다
+struct AgentSection: View {
     @State private var store = AgentStore.shared
     @State private var editing: AgentEdit?
     @State private var removing: AgentRecord?
     @State private var showsProtocol = false
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(store.agents) { agent in
-                    SettingsRow(title: agent.name, icon: agent.type == .tmdb ? "film" : "server.rack")
-                        .settingsRowActions(edit: { editing = AgentEdit(record: agent) }, remove: { removing = agent })
-                        .settingsReorder(agent.id, in: store.agents.map(\.id)) { store.move(from: $0, to: $1) }
-                }
-                .onMove { store.move(from: $0, to: $1) }
-                addMenu
-            } header: {
-                Text("에이전트")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("라이브러리의 영상이 무슨 작품인지 에이전트에게 물어봐서 포스터·줄거리·출연진을 받고 폴더를 정리합니다.")
-                    Button("사용자 정의 에이전트 규약 보기") { showsProtocol = true }
-                        #if os(macOS)
-                        .buttonStyle(.link)
-                        #else
-                        .font(.footnote)
-                        #endif
-                }
+        Section {
+            ForEach(store.agents) { agent in
+                SettingsRow(title: agent.name, icon: agent.type == .tmdb ? "film" : "server.rack")
+                    .settingsRowActions(edit: { editing = AgentEdit(record: agent) }, remove: { removing = agent })
+                    .settingsReorder(agent.id, in: store.agents.map(\.id)) { store.move(from: $0, to: $1) }
             }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("에이전트")
-        .sheet(item: $editing) { edit in
-            AgentEditView(record: edit.record, tmdb: edit.tmdb || edit.record?.type == .tmdb)
-        }
-        .sheet(isPresented: $showsProtocol) {
-            AgentProtocolView()
-        }
-        .alert("‘\(removing?.name ?? "")’ 에이전트를 삭제할까요?", isPresented: Binding(
-            get: { removing != nil },
-            set: { if !$0 { removing = nil } }
-        ), presenting: removing) { agent in
-            Button("취소", role: .cancel) {}
-            Button("삭제", role: .destructive) { store.remove(agent) }
-        } message: { _ in
-            Text("이 에이전트를 쓰는 라이브러리에서도 빠집니다.")
+            .onMove { store.move(from: $0, to: $1) }
+            addMenu
+                .sheet(item: $editing) { edit in
+                    AgentEditView(record: edit.record, tmdb: edit.tmdb || edit.record?.type == .tmdb)
+                }
+                .sheet(isPresented: $showsProtocol) {
+                    AgentProtocolView()
+                }
+                .alert("‘\(removing?.name ?? "")’ 에이전트를 삭제할까요?", isPresented: Binding(
+                    get: { removing != nil },
+                    set: { if !$0 { removing = nil } }
+                ), presenting: removing) { agent in
+                    Button("취소", role: .cancel) {}
+                    Button("삭제", role: .destructive) { store.remove(agent) }
+                } message: { _ in
+                    Text("이 에이전트를 쓰는 라이브러리에서도 빠집니다.")
+                }
+        } header: {
+            Text("에이전트")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("라이브러리의 영상이 무슨 작품인지 에이전트에게 물어봐서 포스터·줄거리·출연진을 받고 폴더를 정리합니다.")
+                Button("사용자 정의 에이전트 규약 보기") { showsProtocol = true }
+                    #if os(macOS)
+                    .buttonStyle(.link)
+                    #else
+                    .font(.footnote)
+                    #endif
+            }
         }
     }
 

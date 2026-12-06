@@ -1,15 +1,18 @@
 import SwiftUI
 
 /// 설정 > TMDB: 키 발급 링크, 액세스 토큰·API 키, 국가·언어
-struct TMDBSettingsView: View {
+/// 바뀜 (2026-12-07, 사용자: 설정 정리): 화면 하나에서 칸 몇 개로 — 라이브러리 묶음(LibraryGroupSettings) 맨 아래에 놓는다
+struct TMDBSections: View {
     @Bindable private var settings = TMDBSettings.shared
     @State private var checking = false
     @State private var checkResult: Result<Void, Error>?
 
     var body: some View {
-        Form {
+        Group {
             Section {
                 Toggle("TMDB 사용", isOn: $settings.isEnabled)
+            } header: {
+                Text("TMDB")
             } footer: {
                 Text(settings.isEnabled && !settings.isConfigured
                      ? "아래에 키를 넣으면 검색에 \"다른 곳에서 찾기\"가 나옵니다."
@@ -31,6 +34,8 @@ struct TMDBSettingsView: View {
                 SecureField("API 키", text: $settings.apiKey)
                     .plainTextInput()
                     .textContentType(.oneTimeCode)
+                    .onChange(of: settings.accessToken) { checkResult = nil }
+                    .onChange(of: settings.apiKey) { checkResult = nil }
                 Button {
                     Task { await check() }
                 } label: {
@@ -48,7 +53,7 @@ struct TMDBSettingsView: View {
                 }
                 .disabled(!settings.isConfigured || checking)
             } header: {
-                Text("키")
+                Text("TMDB 키")
             } footer: {
                 if case .failure(let error) = checkResult {
                     Text(error.localizedDescription).foregroundStyle(.red)
@@ -65,7 +70,7 @@ struct TMDBSettingsView: View {
                     ForEach(TMDBSettings.languages, id: \.code) { Text($0.name).tag($0.code) }
                 }
             } header: {
-                Text("지역")
+                Text("TMDB 지역")
             } footer: {
                 Text("국가는 볼 수 있는 곳(구독·대여·구매)을, 언어는 제목·줄거리를 정합니다.")
             }
@@ -75,10 +80,6 @@ struct TMDBSettingsView: View {
                 Text("이 제품은 TMDB API 를 사용하지만 TMDB 가 보증하거나 인증한 것은 아닙니다. 볼 수 있는 곳 정보는 JustWatch 제공입니다.")
             }
         }
-        .navigationTitle("TMDB")
-        .inlineNavigationTitle()
-        .onChange(of: settings.accessToken) { checkResult = nil }
-        .onChange(of: settings.apiKey) { checkResult = nil }
     }
 
     private func check() async {

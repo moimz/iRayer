@@ -93,11 +93,13 @@ final class FileAssociation {
 }
 
 /// 설정 › 파일 연결 탭
+/// 바뀜 (2026-12-07, 사용자: 설정 정리): 탭 이름 "파일" — 일반 탭에 있던 Finder 미리보기 칸을 위에 함께
 struct FileAssociationSettings: View {
     private var model = FileAssociation.shared
 
     var body: some View {
         Form {
+            FinderPreviewSection()
             Section {
                 ForEach(model.rows) { row in
                     LabeledContent {

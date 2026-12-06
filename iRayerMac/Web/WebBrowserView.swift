@@ -259,12 +259,8 @@ private struct BookmarkListRow: View {
 
 /// 웹 탐색 설정 패널 (감지 패널과 같은 자리): 저장 위치, 보기 비율, 소리, 받기 속도, 즐겨찾기 관리
 private struct WebSettingsPanel: View {
-    @State private var settings = WebDownloadSettings.shared
     @State private var tabs = WebTabs.shared
     @State private var bookmarks = WebBookmarks.shared
-    @State private var remoteEnabled = MacRemoteHost.isEnabled
-    @State private var adBlock = AdBlock.shared
-    @State private var editingAdBlock = false
 
     /// 아이콘 단추: − 처럼 얇은 그림도 단추 크기가 같게
     private func zoomButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -278,18 +274,8 @@ private struct WebSettingsPanel: View {
 
     var body: some View {
         Form {
-            Section("받기") {
-                LabeledContent("저장 위치") {
-                    HStack(spacing: 8) {
-                        Text(settings.displayPath)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(settings.folder.path)
-                        Button("변경…") { settings.chooseFolder() }
-                    }
-                }
-                // 바뀜 (2026-11-07): 재생하며 받기 속도는 재생하며 받기 칸에서 바로 바꾼다 (사용자)
-            }
+            // 바뀜 (2026-12-07, 사용자: 설정 정리): 받기·광고 차단·원격 제어 칸은 설정 창 웹 탐색 탭과 같이 쓴다 (WebDownloadFolderSection 등)
+            WebDownloadFolderSection()
             Section {
                 // 자막 싱크처럼 − 값 + (10% 씩, 사용자 2026-11-07. 되돌리기 단추는 뺌 — ⌘0 은 남김)
                 LabeledContent("보기 비율") {
@@ -325,34 +311,8 @@ private struct WebSettingsPanel: View {
             } footer: {
                 Text("이름을 고치고 Return. 끌어서 순서를 바꿉니다. iCloud 로 다른 기기와 같이 씁니다.")
             }
-            // 광고 차단 (2026-11-12, 사용자): 규칙은 시트에서 고친다 (패널은 좁다). iCloud 로 아이폰·아이패드와 같이 쓴다
-            Section {
-                Toggle("광고 차단", isOn: Binding(get: { adBlock.enabled }, set: { adBlock.update(enabled: $0) }))
-                // 바뀜 (2026-11-12, 사용자)
-                Toggle("팝업 막기", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
-                    .help("스크립트가 연 팝업은 열지 않고, 페이지에는 열린 것처럼 가짜 창을 돌려줍니다")
-                Toggle("누르지 않은 이동은 묻기", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
-                    .help("누르지 않았는데 페이지가 다른 곳으로 가려 하면 묻습니다. 폰에서 원격으로 연 탭은 묻지 않습니다")
-                LabeledContent(adBlock.error != nil ? "규칙에 문제 있음" : "규칙 \(adBlock.compiledCount)개") {
-                    Button("규칙 편집…") { editingAdBlock = true }
-                }
-            }
-            .sheet(isPresented: $editingAdBlock) {
-                NavigationStack {
-                    AdBlockSettings()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("완료") { editingAdBlock = false } }
-                        }
-                }
-                .frame(minWidth: 560, idealWidth: 620, minHeight: 560, idealHeight: 680)
-            }
-            // 원격 제어 (2026-11-10, 사용자): 아이폰·아이패드 웹 탐색에서 이 맥에 페이지를 보내고 탭을 보고 닫을지
-            Section {
-                Toggle("원격 제어", isOn: $remoteEnabled)
-                    .onChange(of: remoteEnabled) { MacRemoteHost.shared.setEnabled(remoteEnabled) }
-            } footer: {
-                Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 받고, 열린 탭을 보고 닫을 수 있습니다.")
-            }
+            AdBlockQuickSection()
+            RemoteControlSection()
         }
         .formStyle(.grouped)
     }
@@ -380,6 +340,71 @@ private struct BookmarkRow: View {
 
 /// 감지된 영상 패널 (라이브러리 설정 패널과 같은 자리·모양): 위에 재생하며 받기(고정), 아래에 감지된 영상(스크롤).
 /// 바뀜 (2026-11-07): 저장 위치·받기 속도는 설정 패널로 옮겼다
+/// 웹 받기 저장 위치 칸 (웹 탐색 설정 패널 · 설정 창 웹 탐색 탭)
+struct WebDownloadFolderSection: View {
+    @State private var settings = WebDownloadSettings.shared
+
+    var body: some View {
+        Section("받기") {
+            LabeledContent("저장 위치") {
+                HStack(spacing: 8) {
+                    Text(settings.displayPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(settings.folder.path)
+                    Button("변경…") { settings.chooseFolder() }
+                }
+            }
+            // 바뀜 (2026-11-07): 재생하며 받기 속도는 재생하며 받기 칸에서 바로 바꾼다 (사용자)
+        }
+    }
+}
+
+/// 광고 차단 칸 (웹 탐색 설정 패널 · 설정 창 웹 탐색 탭)
+struct AdBlockQuickSection: View {
+    @State private var adBlock = AdBlock.shared
+    @State private var editingAdBlock = false
+
+    var body: some View {
+        // 광고 차단 (2026-11-12, 사용자): 규칙은 시트에서 고친다 (패널은 좁다). iCloud 로 아이폰·아이패드와 같이 쓴다
+        Section {
+            Toggle("광고 차단", isOn: Binding(get: { adBlock.enabled }, set: { adBlock.update(enabled: $0) }))
+            // 바뀜 (2026-11-12, 사용자)
+            Toggle("팝업 막기", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
+                .help("스크립트가 연 팝업은 열지 않고, 페이지에는 열린 것처럼 가짜 창을 돌려줍니다")
+            Toggle("누르지 않은 이동은 묻기", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
+                .help("누르지 않았는데 페이지가 다른 곳으로 가려 하면 묻습니다. 폰에서 원격으로 연 탭은 묻지 않습니다")
+            LabeledContent(adBlock.error != nil ? "규칙에 문제 있음" : "규칙 \(adBlock.compiledCount)개") {
+                Button("규칙 편집…") { editingAdBlock = true }
+            }
+        }
+        .sheet(isPresented: $editingAdBlock) {
+            NavigationStack {
+                AdBlockSettings()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("완료") { editingAdBlock = false } }
+                    }
+            }
+            .frame(minWidth: 560, idealWidth: 620, minHeight: 560, idealHeight: 680)
+        }
+    }
+}
+
+/// 원격 제어 칸 (웹 탐색 설정 패널 · 설정 창 웹 탐색 탭)
+struct RemoteControlSection: View {
+    @State private var remoteEnabled = MacRemoteHost.isEnabled
+
+    var body: some View {
+        // 원격 제어 (2026-11-10, 사용자): 아이폰·아이패드 웹 탐색에서 이 맥에 페이지를 보내고 탭을 보고 닫을지
+        Section {
+            Toggle("원격 제어", isOn: $remoteEnabled)
+                .onChange(of: remoteEnabled) { MacRemoteHost.shared.setEnabled(remoteEnabled) }
+        } footer: {
+            Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 받고, 열린 탭을 보고 닫을 수 있습니다.")
+        }
+    }
+}
+
 private struct DetectedPanel: View {
     @State private var tabs = WebTabs.shared
     private var browser: WebBrowser { tabs.current.browser }

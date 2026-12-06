@@ -63,13 +63,14 @@ enum AppCache: CaseIterable, Identifiable {
 }
 
 /// 설정 → 캐시: 종류마다 크기와 비우기
-struct CacheSettings: View {
+/// 바뀜 (2026-12-07, 사용자: 설정 정리): 화면 하나에서 칸 둘로 — iCloud·저장 공간 묶음(CloudGroupSettings)에 놓는다
+struct CacheSections: View {
     @State private var sizes: [AppCache: Int64] = [:]
     @State private var otherSize: Int64?
     @State private var confirmingAll = false
 
     var body: some View {
-        Form {
+        Group {
             Section {
                 ForEach(AppCache.allCases) { cache in
                     LabeledContent(cache.title) {
@@ -87,6 +88,8 @@ struct CacheSettings: View {
                         }
                     }
                 }
+            } header: {
+                Text("캐시")
             } footer: {
                 Text("지워도 필요할 때 다시 만듭니다. 영상 썸네일을 비우면 검게 나온 썸네일도 새로 만듭니다. 받아 둔 RAR 은 다시 열 때 저장소에서 다시 받습니다.")
             }
@@ -103,16 +106,14 @@ struct CacheSettings: View {
                     } message: {
                         Text("위 항목과 함께 포스터·인물 사진도 지웁니다. 포스터는 화면에 나올 때 다시 받습니다.")
                     }
+                    // 크기는 이 줄이 나타날 때 잰다 (칸에 붙이면 줄마다 붙는다)
+                    .task { await measure() }
             } footer: {
                 if let otherSize {
                     Text("포스터·인물 사진 등 \(Self.format(otherSize))")
                 }
             }
         }
-        .formStyle(.grouped)
-        .navigationTitle("캐시")
-        .inlineNavigationTitle()
-        .task { await measure() }
     }
 
     private func measure() async {

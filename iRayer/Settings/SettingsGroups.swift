@@ -1,0 +1,103 @@
+import SwiftUI
+
+// 설정 묶음 (2026-12-07, 사용자: 설정 정리): 맥·아이폰·아이패드 모두 같은 묶음·이름·순서로
+//   일반 · 라이브러리 · 재생 · 읽기 · 웹 탐색 · (맥) 파일 · iCloud·저장 공간 · 이 앱에 관하여
+// 아이폰·아이패드는 설정 첫 화면의 줄 하나씩, 맥은 설정 창의 탭 하나씩. 여기에는 세 기기가 같이 쓰는 묶음만 둔다.
+
+/// 라이브러리 묶음: 저장소 → 라이브러리 → 폴더 → 에이전트 → TMDB 를 한 화면에 (사용자: 하위로 나누지 말고 한 화면이 보기 편하다)
+struct LibraryGroupSettings: View {
+    var body: some View {
+        Form {
+            StorageSection()
+            LibrarySection()
+            FolderSection()
+            AgentSection()
+            TMDBSections()
+        }
+        .formStyle(.grouped)
+        .navigationTitle("라이브러리")
+        .inlineNavigationTitle()
+    }
+}
+
+/// 읽기 묶음: 이미지뷰어 · 텍스트 뷰어 (기기마다). 책마다 다른 것(읽는 방향·반 자르기)은 보기 화면의 설정 패널
+struct ReadingGroupSettings: View {
+    @Bindable private var settings = AppSettings.shared
+
+    var body: some View {
+        Form {
+            Section("이미지뷰어") {
+                Picker("자동 넘김 간격", selection: $settings.comicAutoSeconds) {
+                    ForEach(AppSettings.comicAutoChoices, id: \.self) { Text("\($0)초").tag($0) }
+                }
+            }
+            // 텍스트 뷰어 보기 설정 — 보기 화면의 설정 패널과 같은 값
+            TextStyleSection()
+        }
+        .formStyle(.grouped)
+        .navigationTitle("읽기")
+        .inlineNavigationTitle()
+    }
+}
+
+/// iCloud·저장 공간 묶음: 동기화 상태 · 파일 작업 내역 · 캐시
+struct CloudGroupSettings: View {
+    @State private var sync = SyncEngine.shared
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("상태") {
+                    if sync.isSyncing {
+                        ProgressView()
+                            #if os(macOS)
+                            .controlSize(.small)
+                            #endif
+                    } else if let error = sync.lastError {
+                        Text(error).foregroundStyle(.red).lineLimit(2)
+                    } else if let date = sync.lastSyncedAt {
+                        Text(date.formatted(.relative(presentation: .named)))
+                    } else {
+                        Text("대기 중")
+                    }
+                }
+                #if os(macOS)
+                LabeledContent("") {
+                    Button("지금 동기화") { Task { await sync.syncNow() } }
+                        .disabled(sync.isSyncing)
+                }
+                #else
+                Button("지금 동기화") { Task { await sync.syncNow() } }
+                    .disabled(sync.isSyncing)
+                #endif
+            } header: {
+                Text("iCloud 동기화")
+            } footer: {
+                #if os(macOS)
+                Text("이어보기·시청 기록·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기끼리 맞춥니다. 라이브러리의 파일 목록과 작품 정보는 기기마다 에이전트에게 받습니다. 비밀번호와 API 키는 iCloud 키체인으로 넘어갑니다. 화면·자막·플레이어 설정과 이 Mac 의 폴더는 기기마다 따로입니다. 맥은 앱이 앞에 있는 동안 30초마다 확인합니다.")
+                #else
+                Text("이어보기·시청 기록·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기끼리 맞춥니다. 라이브러리의 파일 목록과 작품 정보는 기기마다 에이전트에게 받습니다. 비밀번호와 API 키는 iCloud 키체인으로 넘어갑니다. 화면·자막·플레이어 설정과 이 기기의 폴더는 기기마다 따로입니다.")
+                #endif
+            }
+
+            Section("파일") {
+                #if os(macOS)
+                LabeledContent("파일 작업 내역") {
+                    Button("열기…") { TransferCenter.shared.showsList = true }
+                }
+                #else
+                NavigationLink {
+                    TransferListView(showsCloseButton: false)
+                } label: {
+                    Label("파일 작업 내역", systemImage: "arrow.up.arrow.down")
+                }
+                #endif
+            }
+
+            CacheSections()
+        }
+        .formStyle(.grouped)
+        .navigationTitle("iCloud·저장 공간")
+        .inlineNavigationTitle()
+    }
+}

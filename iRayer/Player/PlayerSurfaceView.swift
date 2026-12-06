@@ -287,9 +287,25 @@ final class PlayerSurfaceView: UIView, UIGestureRecognizerDelegate {
     // MARK: - 확대 계산
 
     /// 화면 안에 영상이 contain 으로 맞춰졌을 때의 영역
+    /// 바뀜 (2026-12-07, 사용자: 가로에서 넓은 영상 왼쪽 끝을 다이내믹 아일랜드가 가림): 설정 "안전 영역 안에서 재생"이면 containRect 안에 맞춘다
     private var fittedSize: CGSize {
         guard videoSize.width > 0, videoSize.height > 0 else { return bounds.size }
-        return AVMakeRect(aspectRatio: videoSize, insideRect: bounds).size
+        return AVMakeRect(aspectRatio: videoSize, insideRect: containRect).size
+    }
+
+    /// 기본 크기(contain)를 맞출 곳. 아이폰에서 "안전 영역 안에서 재생"을 켜면 아일랜드 쪽 안전 영역을 양쪽 똑같이 뺀다
+    /// (가로는 좌우, 세로는 위 — 가운데에 그대로 두려고). 가로의 아래 홈 막대 자리는 빼지 않는다 (16:9 가 눈에 띄게 작아져서).
+    /// cover·핀치 확대는 화면 전체(bounds) 기준 그대로.
+    private var containRect: CGRect {
+        guard settings.playInSafeArea, traitCollection.userInterfaceIdiom == .phone, let window else { return bounds }
+        let safe = window.safeAreaInsets
+        let rect = bounds.insetBy(dx: max(safe.left, safe.right), dy: safe.top)
+        return rect.width > 0 && rect.height > 0 ? rect : bounds
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
     }
 
     /// cover 가 되려면 contain 에서 몇 배 키워야 하는지
