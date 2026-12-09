@@ -1,3 +1,5 @@
+import AVFoundation
+import MediaPlayer
 import Observation
 import SwiftUI
 import UIKit
@@ -170,7 +172,7 @@ final class PlayerHost {
             window.windowLevel = .normal + 1
             window.overrideUserInterfaceStyle = AppSettings.shared.appearance.style
             window.backgroundColor = .clear
-            let host = UIHostingController(rootView: PlayerOverlay())
+            let host = PlayerHostingController(rootView: PlayerOverlay())
             host.view.backgroundColor = .clear
             window.rootViewController = host
             self.window = window
@@ -183,6 +185,8 @@ final class PlayerHost {
         guard let window else { return }
         if request != nil, !windowHidden {
             window.makeKey()
+            // 바뀜 (2026-12-09, 사용자: 아이패드에서 재생 중 방향키가 안 먹음): 키 명령을 받도록 플레이어 창 내용을 첫 응답자로
+            window.rootViewController?.becomeFirstResponder()
         } else {
             window.windowScene?.windows.first { !($0 is PlayerWindow) && !$0.isHidden }?.makeKey()
         }
@@ -195,6 +199,73 @@ private final class PlayerWindow: UIWindow {
         guard let hit = super.hitTest(point, with: event) else { return nil }
         let host = PlayerHost.shared
         return host.request == nil || host.windowHidden ? nil : hit
+    }
+}
+
+/// 플레이어 창의 키보드 명령 (아이패드 키보드) — 바뀜 (2026-12-09, 사용자: 재생 중 방향키로 앞으로 감기·볼륨이 안 됨)
+/// 앱 메뉴 명령(PlaybackCommands)에 달아 두었던 재생 단축키는 플레이어가 따로 된 창(키 창)이라 전달되지 않았다.
+/// 그래서 플레이어 창 내용이 첫 응답자가 되어 직접 받는다. ⌘ 를 길게 누르면 나오는 단축키 목록에도 보인다 (맥과 같은 키).
+///   스페이스 재생/일시정지 · ← → 건너뛰기 · ⌘← ⌘→ 5배 건너뛰기 · ↑ ↓ 볼륨(시스템 볼륨, 기기 버튼 한 칸) · esc 닫기
+private final class PlayerHostingController: UIHostingController<PlayerOverlay> {
+    /// 시스템 볼륨 조절용 (화면에 붙이지 않는다 — PlayerSurfaceView 와 같은 방법, iOS 기본 볼륨 표시가 뜬다)
+    private let volumeView = MPVolumeView(frame: CGRect(x: -100, y: -100, width: 10, height: 10))
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        becomeFirstResponder()
+    }
+
+    override var keyCommands: [UIKeyCommand]? {
+        let skip = AppSettings.shared.skipSeconds
+        return [
+            command(" ", [], "재생/일시정지", #selector(togglePlay)),
+            command(UIKeyCommand.inputLeftArrow, [], "뒤로 \(skip)초", #selector(skipBack)),
+            command(UIKeyCommand.inputRightArrow, [], "앞으로 \(skip)초", #selector(skipForward)),
+            command(UIKeyCommand.inputLeftArrow, .command, "뒤로 \(skip * 5)초", #selector(skipBackFar)),
+            command(UIKeyCommand.inputRightArrow, .command, "앞으로 \(skip * 5)초", #selector(skipForwardFar)),
+            command(UIKeyCommand.inputUpArrow, [], "소리 크게", #selector(volumeUp)),
+            command(UIKeyCommand.inputDownArrow, [], "소리 작게", #selector(volumeDown)),
+            command(UIKeyCommand.inputEscape, [], "닫기", #selector(close)),
+        ]
+    }
+
+    private func command(_ input: String, _ modifiers: UIKeyModifierFlags, _ title: String, _ action: Selector) -> UIKeyCommand {
+        let command = UIKeyCommand(title: title, action: action, input: input, modifierFlags: modifiers)
+        command.discoverabilityTitle = title
+        // 시스템 동작(스페이스로 단추 누르기·화살표로 초점 옮기기)보다 먼저
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    /// 화면에 떠 있는 플레이어 (PiP·AirPlay 접어 둠 중에는 끈다)
+    private var player: PlayerModel? {
+        let host = PlayerHost.shared
+        return host.request != nil && !host.windowHidden ? ExternalDisplay.shared.player : nil
+    }
+
+    @objc private func togglePlay() { player?.togglePlay() }
+    @objc private func skipBack() { skip(-1) }
+    @objc private func skipForward() { skip(1) }
+    @objc private func skipBackFar() { skip(-5) }
+    @objc private func skipForwardFar() { skip(5) }
+    @objc private func volumeUp() { changeVolume(by: 1) }
+    @objc private func volumeDown() { changeVolume(by: -1) }
+    @objc private func close() {
+        guard player != nil else { return }
+        PlayerHost.shared.close()
+    }
+
+    private func skip(_ times: Int) {
+        player?.skip(by: Double(AppSettings.shared.skipSeconds * times))
+    }
+
+    /// 기기 볼륨 버튼 한 칸(1/16)씩
+    private func changeVolume(by step: Float) {
+        guard player != nil, let slider = volumeView.subviews.compactMap({ $0 as? UISlider }).first else { return }
+        let now = AVAudioSession.sharedInstance().outputVolume
+        slider.value = min(max(now + step / 16, 0), 1)
     }
 }
 

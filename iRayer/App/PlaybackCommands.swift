@@ -7,19 +7,8 @@ struct PlaybackCommands: Commands {
     @State private var external = ExternalDisplay.shared
 
     var body: some Commands {
-        CommandMenu("재생") {
-            Group {
-                Button("재생/일시정지") { player?.togglePlay() }
-                    .keyboardShortcut(.space, modifiers: [])
-                Button("뒤로 건너뛰기") { player?.skip(by: -Double(AppSettings.shared.skipSeconds)) }
-                    .keyboardShortcut(.leftArrow, modifiers: [])
-                Button("앞으로 건너뛰기") { player?.skip(by: Double(AppSettings.shared.skipSeconds)) }
-                    .keyboardShortcut(.rightArrow, modifiers: [])
-                Button("닫기") { host.close() }
-                    .keyboardShortcut(.escape, modifiers: [])
-            }
-            .disabled(player == nil)
-        }
+        // 바뀜 (2026-12-09, 사용자: 재생 중 방향키가 안 먹음): 재생 단축키는 플레이어 창이 직접 받는다 (PlayerHost.swift
+        // PlayerHostingController). 플레이어는 따로 된 창이라 여기 메뉴 명령이 전달되지 않았다.
         CommandMenu("이미지뷰어") {
             Group {
                 Button("왼쪽 쪽") { ComicReader.current?.turnByKey(left: true) }
