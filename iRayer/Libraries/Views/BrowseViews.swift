@@ -1079,3 +1079,27 @@ private struct PlaylistNamePrompt: ViewModifier {
         #endif
     }
 }
+
+// MARK: - 다른 창에서 작품 화면 열기
+
+/// 다른 창(맥 설정의 다운로드 목록)에서 작품 화면을 열 때: 라이브러리 창이 그 라이브러리를 고르고, 그 라이브러리 화면이 작품을 쌓는다 (2026-12-12, 사용자)
+@Observable
+final class PendingItemRoute {
+    static let shared = PendingItemRoute()
+    var route: BrowseItemRoute?
+}
+
+/// 라이브러리 화면 맨 아래에 붙여, 이 라이브러리로 온 작품 화면을 쌓는다
+struct OpenPendingItem: ViewModifier {
+    let libraryID: String
+    @Environment(\.stackHistory) private var history
+    @State private var pending = PendingItemRoute.shared
+
+    func body(content: Content) -> some View {
+        content.onChange(of: pending.route, initial: true) { _, route in
+            guard let route, route.libraryID == libraryID, let history else { return }
+            pending.route = nil
+            history.path.append(route)
+        }
+    }
+}

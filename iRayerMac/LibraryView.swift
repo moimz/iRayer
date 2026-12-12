@@ -78,6 +78,10 @@ struct LibraryView: View {
             }
         }
         .toolbar(removing: .title)
+        // 설정의 다운로드 목록에서 작품을 고르면 그 라이브러리로 (작품 화면은 라이브러리 화면이 쌓는다, 2026-12-12)
+        .onChange(of: PendingItemRoute.shared.route) { _, route in
+            if let route { selection = .library(route.libraryID) }
+        }
         // 도구 막대의 ··· 메뉴에 아래 화살표를 붙이지 않는다 (다른 맥 앱처럼)
         .menuIndicator(.hidden)
         // 카드마다 파란 키보드 초점 테두리가 늘 떠 있지 않게 (마우스로 쓰는 화면)

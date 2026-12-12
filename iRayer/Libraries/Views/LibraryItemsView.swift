@@ -27,6 +27,8 @@ struct LibraryItemsView: View {
         LibraryStack {
             // 라이브러리 설정: 맥은 폴더 설정처럼 오른쪽 옆 패널, 아이폰·아이패드는 시트 (둘 다 바꾸는 즉시 저장)
             content
+                // 맥 설정의 다운로드 목록에서 고른 작품 화면을 연다 (2026-12-12)
+                .modifier(OpenPendingItem(libraryID: library.id))
                 .settingsPanel(isPresented: $editing, width: 360) {
                     LibraryAddView(library: LibraryStore.shared.library(library.id) ?? library, presentation: .panel)
                         .id(library.id)

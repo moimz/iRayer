@@ -134,7 +134,7 @@ private struct DownloadsSection: View {
             Text("다운로드")
         } footer: {
             #if os(macOS)
-            Text("받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다. 줄을 두 번 누르면 Finder 에서 보여 주고, 오른쪽 클릭으로 그만두거나 지웁니다.")
+            Text("받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다. 줄을 누르면 라이브러리 창의 작품 화면으로 가고, 오른쪽 클릭으로 Finder 에서 보거나 그만두거나 지웁니다.")
             #else
             Text("받은 영상은 탐색 › \(LocationStore.thisDeviceName) 에 있습니다. 이 폴더는 iCloud 백업에 들어가지 않습니다.")
             #endif
@@ -222,17 +222,27 @@ private struct DownloadsListContent: View {
 
     private struct RecordRow: View {
         let record: Downloads.Record
+        #if os(macOS)
+        @Environment(\.openWindow) private var openWindow
+        #endif
 
         var body: some View {
             #if os(macOS)
+            // 바뀜 (2026-12-12, 사용자): 누르면 라이브러리 창의 작품 화면으로 (Finder 는 오른쪽 클릭 메뉴)
             label
                 .contentShape(.rect)
-                .onTapGesture(count: 2) {
-                    NSWorkspace.shared.activateFileViewerSelecting([Downloads.folder.appending(path: record.path)])
+                .onTapGesture {
+                    guard let route = Downloads.route(of: record) else { return }
+                    openWindow(id: "library")
+                    PendingItemRoute.shared.route = route
                 }
             #else
-            if let route = Downloads.route(of: record) {
-                NavigationLink(value: route) { label }
+            // 바뀜 (2026-12-12): 값 링크(BrowseItemRoute)는 설정 스택에서 안 열려서 화면을 바로 넘긴다
+            if let route = Downloads.route(of: record), let library = LibraryStore.shared.library(route.libraryID) {
+                NavigationLink {
+                    LibraryItemView(library: library, itemKey: route.key, initialSeason: route.season)
+                        .environment(\.inLibraryStack, true)
+                } label: { label }
             } else {
                 label
             }
