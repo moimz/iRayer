@@ -120,6 +120,19 @@ final class PlaybackStateStore {
         SyncEngine.shared.changed(Self.syncKind, key: key)
     }
 
+    /// 기록이 있는 영상들 (iCloud 데이터 정리)
+    var keys: [String] { Array(states.keys) }
+
+    /// 여러 영상의 기록 지우기 (다른 기기에서도 지워진다, iCloud 데이터 정리 2026-12-12)
+    func remove(_ keys: [String]) {
+        for key in keys where states[key] != nil {
+            states[key] = nil
+            entries[key]?.value = VideoPlaybackState()
+            save(key)
+            SyncEngine.shared.changed(Self.syncKind, key: key)
+        }
+    }
+
     fileprivate func entry(_ key: String) -> Entry {
         if let entry = entries[key] { return entry }
         let entry = Entry(states[key] ?? VideoPlaybackState())

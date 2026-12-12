@@ -70,6 +70,7 @@ struct CloudGroupSettings: View {
                 Button("지금 동기화") { Task { await sync.syncNow() } }
                     .disabled(sync.isSyncing)
                 #endif
+                SyncCleanupButton()
             } header: {
                 Text("iCloud 동기화")
             } footer: {
@@ -256,6 +257,42 @@ private struct DownloadsListContent: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             .padding(.vertical, 2)
+        }
+    }
+}
+
+/// iCloud 데이터 정리: 라이브러리에서 지워진 영상의 기록을 찾아 개수를 보이고, 확인하면 지운다 (2026-12-12, 사용자)
+private struct SyncCleanupButton: View {
+    @State private var plan: SyncCleanup.Plan?
+    @State private var message: String?
+
+    var body: some View {
+        #if os(macOS)
+        LabeledContent("") { button }
+        #else
+        button
+        #endif
+    }
+
+    private var button: some View {
+        Button("데이터 정리…") {
+            do {
+                let found = try SyncCleanup.plan()
+                if found.isEmpty { message = "라이브러리에서 지워진 영상의 기록이 없습니다." } else { plan = found }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+        .confirmationDialog("라이브러리에 없는 영상의 기록을 지울까요?", isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } }),
+                            titleVisibility: .visible, presenting: plan) { plan in
+            Button("지우기", role: .destructive) { SyncCleanup.apply(plan) }
+        } message: { plan in
+            Text("\(plan.summary)\n재생 위치·다 본 표시·자막/오디오 싱크·화질 정보와 이어보기·재생목록에서 빠집니다. 다른 기기에서도 지워집니다. 폴더에서 본 영상과 받아 둔 영상은 그대로입니다.")
+        }
+        .alert("데이터 정리", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(message ?? "")
         }
     }
 }
