@@ -103,17 +103,26 @@ struct CloudGroupSettings: View {
     }
 }
 
-/// 다운로드: 받은 영상 수·크기, 모두 지우기 (2026-12-12, 사용자)
+/// 다운로드 (2026-12-12, 사용자): 받은 영상 수·크기 → 목록 화면, 모두 지우기
 private struct DownloadsSection: View {
     @State private var downloads = Downloads.shared
     @State private var confirming = false
 
     var body: some View {
         Section {
-            LabeledContent("받은 영상", value: downloads.records.isEmpty ? "없음" : "\(downloads.records.count)개 · \(downloads.totalSize.fileSizeText)")
-            if !downloads.jobs.isEmpty {
-                LabeledContent("받는 중", value: "\(downloads.jobs.count)개")
+            #if os(macOS)
+            DownloadsListContent()
+            #else
+            NavigationLink {
+                DownloadsListView()
+            } label: {
+                LabeledContent {
+                    Text(summary)
+                } label: {
+                    Label("받은 영상", systemImage: "arrow.down.circle")
+                }
             }
+            #endif
             Button("모든 다운로드 삭제", role: .destructive) { confirming = true }
                 .disabled(downloads.records.isEmpty && downloads.jobs.isEmpty)
                 .confirmationDialog("받은 영상을 모두 지울까요?", isPresented: $confirming, titleVisibility: .visible) {
@@ -125,10 +134,118 @@ private struct DownloadsSection: View {
             Text("다운로드")
         } footer: {
             #if os(macOS)
-            Text("라이브러리 작품 화면에서 받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다.")
+            Text("받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다. 줄을 두 번 누르면 Finder 에서 보여 주고, 오른쪽 클릭으로 그만두거나 지웁니다.")
             #else
-            Text("라이브러리 작품 화면에서 받은 영상은 탐색 › \(LocationStore.thisDeviceName) 에 있습니다. 이 폴더는 iCloud 백업에 들어가지 않습니다.")
+            Text("받은 영상은 탐색 › \(LocationStore.thisDeviceName) 에 있습니다. 이 폴더는 iCloud 백업에 들어가지 않습니다.")
             #endif
+        }
+    }
+
+    private var summary: String {
+        var parts: [String] = []
+        if !downloads.jobs.isEmpty { parts.append("받는 중 \(downloads.jobs.count)개") }
+        parts.append(downloads.records.isEmpty ? "없음" : "\(downloads.records.count)개 · \(downloads.totalSize.fileSizeText)")
+        return parts.joined(separator: " · ")
+    }
+}
+
+#if os(iOS)
+/// 다운로드 목록 화면: 받는 중(진행 막대)과 받은 영상. 누르면 작품 화면, 오른쪽으로 밀면 그만두기·삭제
+private struct DownloadsListView: View {
+    var body: some View {
+        List { DownloadsListContent() }
+            .navigationTitle("다운로드")
+            .inlineNavigationTitle()
+            .libraryDestinations(nil)
+    }
+}
+#endif
+
+/// 다운로드 줄들 (아이폰·아이패드 목록 화면, 맥 설정 칸이 같이 쓴다)
+private struct DownloadsListContent: View {
+    @State private var downloads = Downloads.shared
+
+    var body: some View {
+        if downloads.jobs.isEmpty && downloads.records.isEmpty {
+            Text("받은 영상이 없습니다. 라이브러리 작품 화면의 다운로드 단추로 받습니다.")
+                .foregroundStyle(.secondary)
+        }
+        ForEach(downloads.jobs) { job in
+            JobRow(job: job)
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    Button("그만두기", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
+                }
+                .contextMenu {
+                    Button("그만두기", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
+                }
+        }
+        ForEach(downloads.records.values.sorted { $0.addedAt > $1.addedAt }) { record in
+            RecordRow(record: record)
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    Button("다운로드 삭제", systemImage: "trash", role: .destructive) { downloads.remove(record) }
+                }
+                .contextMenu {
+                    #if os(macOS)
+                    Button("Finder 에서 보기", systemImage: "folder") { reveal(record) }
+                    #endif
+                    Button("다운로드 삭제", systemImage: "trash", role: .destructive) { downloads.remove(record) }
+                }
+        }
+    }
+
+    #if os(macOS)
+    private func reveal(_ record: Downloads.Record) {
+        NSWorkspace.shared.activateFileViewerSelecting([Downloads.folder.appending(path: record.path)])
+    }
+    #endif
+
+    private struct JobRow: View {
+        let job: Downloads.Job
+        @State private var downloads = Downloads.shared
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(job.video.title).lineLimit(1)
+                if let failure = job.failure {
+                    Text("실패: \(failure)").font(.caption).foregroundStyle(.orange).lineLimit(2)
+                } else if downloads.running === job {
+                    ProgressView(value: job.fraction ?? 0)
+                    Text("\(job.done.fileSizeText) / \(job.video.size.fileSizeText)")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                } else {
+                    Text("기다리는 중 · \(job.video.size.fileSizeText)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private struct RecordRow: View {
+        let record: Downloads.Record
+
+        var body: some View {
+            #if os(macOS)
+            label
+                .contentShape(.rect)
+                .onTapGesture(count: 2) {
+                    NSWorkspace.shared.activateFileViewerSelecting([Downloads.folder.appending(path: record.path)])
+                }
+            #else
+            if let route = Downloads.route(of: record) {
+                NavigationLink(value: route) { label }
+            } else {
+                label
+            }
+            #endif
+        }
+
+        private var label: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.title ?? (record.path as NSString).lastPathComponent).lineLimit(1)
+                Text("\(record.size.fileSizeText) · \((record.path as NSString).lastPathComponent)")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            .padding(.vertical, 2)
         }
     }
 }

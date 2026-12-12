@@ -210,6 +210,20 @@ final class Downloads {
         save()
     }
 
+    /// 받은 기록 하나 지우기 (설정의 다운로드 목록)
+    func remove(_ record: Record) {
+        guard records[record.id] != nil else { return }
+        delete(record)
+        save()
+    }
+
+    /// 받은 영상이 든 라이브러리 작품 화면 (시리즈면 그 시즌). 라이브러리에서 빠졌으면 nil
+    static func route(of record: Record) -> BrowseItemRoute? {
+        guard let file = LibraryData.files(withHash: record.hash, size: record.size).first(where: { $0.itemKey != nil }),
+              let key = file.itemKey else { return nil }
+        return BrowseItemRoute(libraryID: file.libraryID, key: key, season: file.season)
+    }
+
     /// 모두 지우기 (설정 › iCloud·저장 공간)
     func removeAll() {
         for job in jobs { job.work?.cancel() }
