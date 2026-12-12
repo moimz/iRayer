@@ -136,7 +136,7 @@ private struct DownloadsSection: View {
             #if os(macOS)
             Text("받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다. 줄을 누르면 라이브러리 창의 작품 화면으로 가고, 오른쪽 클릭으로 Finder 에서 보거나 그만두거나 지웁니다.")
             #else
-            Text("받은 영상은 탐색 › \(LocationStore.thisDeviceName) 에 있습니다. 이 폴더는 iCloud 백업에 들어가지 않습니다.")
+            Text("받은 영상은 앱 전용 폴더에 두어 파일 앱·탐색에는 보이지 않고 여기서만 보고 지웁니다. iCloud 백업에도 들어가지 않습니다.")
             #endif
         }
     }

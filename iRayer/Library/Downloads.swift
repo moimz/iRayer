@@ -5,7 +5,9 @@ import UIKit
 #endif
 
 /// 다운로드 (2026-12-12, 사용자): 라이브러리 영상을 기기에 받아 두고 서버 없이 본다.
-/// - 받는 곳: 아이폰·아이패드는 이 기기(Documents)/작품 제목/파일, 맥은 ~/Movies/iRayer/작품 제목/파일 (맥의 이 기기 "동영상" 에 내 영상과 섞이지 않게)
+/// - 받는 곳: 아이폰·아이패드는 앱 전용 폴더(Application Support/iRayer/Downloads)/작품 제목/파일 — 파일 앱·탐색에 안 보이고 설정의 다운로드 목록에서만 본다.
+///   맥은 ~/Movies/iRayer/작품 제목/파일 (맥의 이 기기 "동영상" 에 내 영상과 섞이지 않게)
+///   바뀜 (2026-12-12, 사용자): 아이폰·아이패드는 처음에 이 기기(Documents)에 받았다가 파일 앱에서 안 보이는 곳으로 옮김
 /// - 같은 파일인지는 해시+크기(라이브러리 files, OpenSubtitles 해시). 재생 위치 키도 해시+크기라 받은 파일로 봐도 이어보기가 이어진다.
 /// - 목록은 기기마다 (iCloud 로 맞추지 않음). 받는 중에는 ".part" 에 쓰고, 끊기면 다음에 이어 받는다.
 @Observable
@@ -73,7 +75,7 @@ final class Downloads {
         #if os(macOS)
         URL.moviesDirectory.appending(path: "iRayer", directoryHint: .isDirectory)
         #else
-        URL.documentsDirectory
+        AppPaths.support.appending(path: "Downloads", directoryHint: .isDirectory)
         #endif
     }
 
@@ -86,20 +88,43 @@ final class Downloads {
             // 앱이 꺼지기 전에 받던 것은 이어 받는다 (.part 에 받은 만큼은 건너뛴다)
             jobs = saved.pending.map { Job(video: $0.video, folderName: $0.folderName) }
         }
+        #if os(iOS)
+        moveOutOfDocuments()
+        Self.setExcludedFromBackup(Self.folder, true)
+        #endif
         prune()
         if !jobs.isEmpty { Task { self.start() } }
-        #if os(iOS)
-        Self.excludeFromBackup()
-        #endif
     }
 
     #if os(iOS)
-    /// 이 기기(Documents)는 iCloud 백업에서 뺀다 (받은 영상이 백업 용량을 채우지 않게, 사용자)
-    private static func excludeFromBackup() {
-        var url = URL.documentsDirectory
+    /// 받는 폴더는 iCloud 백업에서 뺀다 (받은 영상이 백업 용량을 채우지 않게, 사용자)
+    private static func setExcludedFromBackup(_ url: URL, _ excluded: Bool) {
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var url = url
         var values = URLResourceValues()
-        values.isExcludedFromBackup = true
+        values.isExcludedFromBackup = excluded
         try? url.setResourceValues(values)
+    }
+
+    /// 한 번만 (2026-12-12): 이 기기(Documents)에 받았던 작품 폴더를 앱 전용 폴더로 옮기고, Documents 백업 제외를 푼다
+    private func moveOutOfDocuments() {
+        let flag = "downloadsMovedOutOfDocuments"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        UserDefaults.standard.set(true, forKey: flag)
+        let fileManager = FileManager.default
+        let old = URL.documentsDirectory
+        try? fileManager.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        // 받은 것·받던 것(.part)의 작품 폴더
+        var names = Set(records.values.compactMap { $0.path.split(separator: "/").first.map(String.init) })
+        for job in jobs { names.insert(Self.directory(for: job).lastPathComponent) }
+        for name in names {
+            let source = old.appending(path: name, directoryHint: .isDirectory)
+            let target = Self.folder.appending(path: name, directoryHint: .isDirectory)
+            guard fileManager.fileExists(atPath: source.path(percentEncoded: false)),
+                  !fileManager.fileExists(atPath: target.path(percentEncoded: false)) else { continue }
+            try? fileManager.moveItem(at: source, to: target)
+        }
+        Self.setExcludedFromBackup(old, false)
     }
     #endif
 
