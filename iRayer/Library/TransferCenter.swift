@@ -161,6 +161,8 @@ final class TransferCenter {
         let isGone = { (file: VideoFile) in file.serverID == item.serverID && FolderOptionsStore.isInside(file.url, item.url) }
         WatchHistory.shared.forget(where: isGone)
         MediaIndex.shared.forget(where: isGone)
+        // 받은 영상을 탐색에서 지웠으면 다운로드 목록에서도 뺀다 (라이브러리 단추가 다시 "다운로드")
+        Downloads.shared.prune()
     }
 
     /// 압축 풀기: 압축 파일 이름으로 폴더를 만들어 그 안에 푼다 (같은 이름이 있으면 "이름 (2)")

@@ -28,7 +28,8 @@ final class MediaIndex {
     /// 최근 추가 순 (파일 수정 시각). 홈에 표시하는 폴더의 영상만.
     func recent(limit: Int) -> [VideoFile] {
         let options = FolderOptionsStore.shared
-        return Array(files.filter { !$0.isArchive && !$0.isText && options.showsOnHome($0) && !options.isHiddenForAdult($0) }
+        // 바뀜 (2026-12-12): 받은 영상은 라이브러리 작품으로만 보인다 (최근 추가에 따로 나오지 않게)
+        return Array(files.filter { !$0.isArchive && !$0.isText && !Downloads.isInside($0.url) && options.showsOnHome($0) && !options.isHiddenForAdult($0) }
             .sorted { $0.modifiedAt > $1.modifiedAt }.prefix(limit))
     }
 
@@ -37,7 +38,7 @@ final class MediaIndex {
         let query = term.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return [] }
         let options = FolderOptionsStore.shared
-        return files.filter { KoreanIndex.matches(query, in: $0.name) && options.showsInSearch($0) && !options.isHiddenForAdult($0) }
+        return files.filter { KoreanIndex.matches(query, in: $0.name) && !Downloads.isInside($0.url) && options.showsInSearch($0) && !options.isHiddenForAdult($0) }
     }
 
     /// 모든 위치를 다시 훑는다. 위치 하나가 실패하면(서버 꺼짐 등) 그 위치는 예전 결과를 그대로 둔다.

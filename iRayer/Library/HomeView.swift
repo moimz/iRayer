@@ -295,12 +295,15 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
             }
+            // 바뀜 (2026-12-12, 사용자): 아이폰·아이패드의 이 기기는 다운로드 폴더라 홈 바로가기에서 뺀다 (탐색에는 그대로)
+            #if os(macOS)
             if locations.showsThisDevice {
                 NavigationLink(value: FolderRoute(url: locations.documentsURL, title: LocationStore.thisDeviceName)) {
                     LocationCard(title: LocationStore.thisDeviceName, systemImage: LocationStore.thisDeviceIcon)
                 }
                 .buttonStyle(.plain)
             }
+            #endif
             ForEach(locations.shownFolders) { folder in
                 if let url = locations.resolve(folder) {
                     NavigationLink(value: FolderRoute(url: url, title: folder.name, location: .folder(folder.id))) {

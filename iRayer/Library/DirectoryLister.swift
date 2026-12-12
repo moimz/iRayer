@@ -71,6 +71,12 @@ enum DirectoryLister {
         for index in listing.videos.indices {
             listing.videos[index].hash = hashes[listing.videos[index].url]
         }
+        // 바뀜 (2026-12-12, 다운로드): 받아 둔 영상은 원래 파일의 해시 (이어보기·다 본 표시를 라이브러리와 같이 쓴다)
+        if route.url.isFileURL {
+            for index in listing.videos.indices where listing.videos[index].hash == nil {
+                listing.videos[index].hash = Downloads.shared.record(forLocal: listing.videos[index].url)?.hash
+            }
+        }
         listing.sort(by: .name)
         return listing
     }

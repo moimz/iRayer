@@ -74,6 +74,14 @@ private struct GeneralSettingsPage: View {
             // 앱 잠금 (Face ID + 앱 암호) (2026-11-12, 사용자)
             AppLockSection()
             AdultFilterSection(asking: $askingPIN)
+            // 다운로드 (2026-12-12, 사용자): 받는 동안 앱을 나가도 계속 받기
+            Section {
+                Toggle("백그라운드에서 다운로드", isOn: $settings.downloadInBackground)
+            } header: {
+                Text("다운로드")
+            } footer: {
+                Text("받는 동안 앱을 나가거나 화면을 꺼도 계속 받습니다. 그동안만 위치를 가장 낮은 정확도로 켜 두며(위치 값은 쓰지 않습니다) 상태 막대에 위치 표시가 보입니다. 끄면 앱을 나간 뒤 잠시 뒤에 멈추고, 앱으로 돌아오면 이어 받습니다.")
+            }
         }
         .navigationTitle("일반")
         .inlineNavigationTitle()

@@ -104,6 +104,16 @@ final class AppSettings {
         didSet { defaults.set(playInSafeArea, forKey: Keys.playInSafeArea) }
     }
 
+    /// 아이폰·아이패드: 다운로드 중에 앱을 나가도 계속 받기 (위치를 켜 둔다, 2026-12-12 사용자)
+    var downloadInBackground: Bool {
+        didSet {
+            defaults.set(downloadInBackground, forKey: Keys.downloadInBackground)
+            #if os(iOS)
+            DownloadKeeper.shared.refresh()
+            #endif
+        }
+    }
+
     /// 재생 화면에 디버그 정보(연결·받는 속도·버퍼·VLC 상태) 보이기 (2026-11-28, 사용자: 느리거나 NAS 가 시끄러울 때 보려고)
     var playerDebugInfo: Bool {
         didSet { defaults.set(playerDebugInfo, forKey: Keys.playerDebugInfo) }
@@ -192,6 +202,7 @@ final class AppSettings {
             Keys.keepScreenOn: false,
             Keys.ambientLetterbox: true,
             Keys.playInSafeArea: true,
+            Keys.downloadInBackground: true,
             Keys.subtitleScale: 1.0,
             Keys.comicAutoSeconds: 10,
             Keys.textSize: 18.0,
@@ -207,6 +218,7 @@ final class AppSettings {
         keepScreenOn = defaults.bool(forKey: Keys.keepScreenOn)
         ambientLetterbox = defaults.bool(forKey: Keys.ambientLetterbox)
         playInSafeArea = defaults.bool(forKey: Keys.playInSafeArea)
+        downloadInBackground = defaults.bool(forKey: Keys.downloadInBackground)
         playerDebugInfo = defaults.bool(forKey: Keys.playerDebugInfo)
         subtitleFont = defaults.string(forKey: Keys.subtitleFont).flatMap(SubtitleFont.init) ?? .system
         subtitleScale = defaults.double(forKey: Keys.subtitleScale)
@@ -231,6 +243,7 @@ final class AppSettings {
         static let keepScreenOn = "keepScreenOn"
         static let ambientLetterbox = "ambientLetterbox"
         static let playInSafeArea = "playInSafeArea"
+        static let downloadInBackground = "downloadInBackground"
         static let playerDebugInfo = "playerDebugInfo"
         static let subtitleFont = "subtitleFont"
         static let subtitleScale = "subtitleScale"

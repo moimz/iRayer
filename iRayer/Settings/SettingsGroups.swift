@@ -94,10 +94,41 @@ struct CloudGroupSettings: View {
                 #endif
             }
 
+            DownloadsSection()
             CacheSections()
         }
         .formStyle(.grouped)
         .navigationTitle("iCloud·저장 공간")
         .inlineNavigationTitle()
+    }
+}
+
+/// 다운로드: 받은 영상 수·크기, 모두 지우기 (2026-12-12, 사용자)
+private struct DownloadsSection: View {
+    @State private var downloads = Downloads.shared
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            LabeledContent("받은 영상", value: downloads.records.isEmpty ? "없음" : "\(downloads.records.count)개 · \(downloads.totalSize.fileSizeText)")
+            if !downloads.jobs.isEmpty {
+                LabeledContent("받는 중", value: "\(downloads.jobs.count)개")
+            }
+            Button("모든 다운로드 삭제", role: .destructive) { confirming = true }
+                .disabled(downloads.records.isEmpty && downloads.jobs.isEmpty)
+                .confirmationDialog("받은 영상을 모두 지울까요?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("모두 삭제", role: .destructive) { downloads.removeAll() }
+                } message: {
+                    Text("서버의 원래 파일은 그대로입니다.")
+                }
+        } header: {
+            Text("다운로드")
+        } footer: {
+            #if os(macOS)
+            Text("라이브러리 작품 화면에서 받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다.")
+            #else
+            Text("라이브러리 작품 화면에서 받은 영상은 탐색 › \(LocationStore.thisDeviceName) 에 있습니다. 이 폴더는 iCloud 백업에 들어가지 않습니다.")
+            #endif
+        }
     }
 }

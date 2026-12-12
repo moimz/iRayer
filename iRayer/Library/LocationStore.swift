@@ -177,6 +177,8 @@ final class LocationStore {
     /// 폴더 선택기에서 고른 폴더를 위치로 추가 (이름이 없으면 폴더 이름)
     @discardableResult
     func addFolder(_ url: URL, name: String? = nil, icon: String? = nil) throws -> FolderLocation {
+        // 바뀜 (2026-12-12, 사용자): 다운로드 받는 폴더(아이폰·아이패드는 이 기기 전체)는 폴더로 넣지 않는다
+        if Downloads.isInside(url) { throw DownloadFolderError() }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let bookmark = try url.bookmarkData()
@@ -484,5 +486,16 @@ extension LocationStore {
     /// 사이드바·바로가기에 보일 저장소 안 즐겨찾기 폴더
     func shownFavorites(of serverID: UUID) -> [ServerFavorite] {
         favorites(of: serverID).filter { !FolderOptionsStore.shared.isHiddenForAdult($0.url, serverID: serverID) }
+    }
+}
+
+/// 다운로드 받는 폴더를 폴더로 넣으려 할 때
+struct DownloadFolderError: LocalizedError {
+    var errorDescription: String? {
+        #if os(macOS)
+        "동영상 › iRayer 폴더는 다운로드 전용이라 폴더로 추가할 수 없습니다."
+        #else
+        "\(LocationStore.thisDeviceName) 폴더는 다운로드 전용이라 폴더로 추가할 수 없습니다. 탐색에서 바로 볼 수 있습니다."
+        #endif
     }
 }

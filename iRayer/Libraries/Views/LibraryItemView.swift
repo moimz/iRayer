@@ -191,18 +191,24 @@ struct LibraryItemView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("파일").font(.title3.bold())
             ForEach(files) { file in
-                Button { play(file, resume: true) } label: {
-                    HStack {
-                        Image(systemName: "play.circle")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(file.name).lineLimit(1).truncationMode(.middle)
-                            Text(LibraryData.formatLine(file)).font(.caption).foregroundStyle(.secondary)
+                // 바뀜 (2026-12-12, 사용자): 줄 오른쪽에 다운로드 단추
+                HStack {
+                    Button { play(file, resume: true) } label: {
+                        HStack {
+                            Image(systemName: "play.circle")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(file.name).lineLimit(1).truncationMode(.middle)
+                                Text(LibraryData.formatLine(file)).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
                         }
-                        Spacer()
+                        .contentShape(.rect)
                     }
-                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+                    if file.hash != nil {
+                        DownloadButton(video: videoFile(file), folderName: downloadFolderName)
+                    }
                 }
-                .buttonStyle(.plain)
                 .padding(.vertical, 4)
             }
         }
@@ -248,6 +254,8 @@ struct LibraryItemView: View {
                 if shown.count > 1 {
                     episodeSearchField(shown)
                 }
+                // 바뀜 (2026-12-12, 사용자): 이 시즌 모두 다운로드
+                seasonDownloadMenu(shown)
             }
             // 회차는 가로로 넘겨 본다. 이어 볼 회차 자리로 넘겨 둔다.
                 BleedingRow(scrollTarget: $episodeScroll) {
@@ -376,6 +384,15 @@ struct LibraryItemView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // 바뀜 (2026-12-12, 사용자): 그림 오른쪽 위에 다운로드 단추
+        .overlay(alignment: .topTrailing) {
+            if file.hash != nil {
+                DownloadButton(video: videoFile(file), folderName: downloadFolderName, size: 26)
+                    .padding(4)
+                    .background(.ultraThinMaterial, in: .circle)
+                    .padding(6)
+            }
+        }
         .contextMenu {
             Button("처음부터", systemImage: "arrow.counterclockwise") { play(file, resume: false) }
             if watched(file) {
@@ -526,6 +543,45 @@ struct LibraryItemView: View {
 
     private func markWatched(_ file: LibraryData.FileEntry) {
         LibraryData.markWatched(videoFile(file))
+    }
+
+    /// 받을 폴더 이름: 작품 제목 (2026-12-12 다운로드)
+    private var downloadFolderName: String {
+        detail?.title ?? library.name
+    }
+
+    /// 시즌 제목 줄의 다운로드 메뉴: 아직 안 받은 회차 모두 받기 · 받은 회차 모두 지우기
+    @ViewBuilder
+    private func seasonDownloadMenu(_ shown: [LibraryData.FileEntry]) -> some View {
+        let videos = shown.filter { $0.hash != nil }.map(videoFile)
+        let downloads = Downloads.shared
+        let missing = videos.filter {
+            switch downloads.status(of: $0) {
+            case .none, .failed: true
+            default: false
+            }
+        }
+        let done = videos.filter { downloads.status(of: $0) == .done }
+        if !videos.isEmpty {
+            Menu {
+                Button("이 시즌 모두 다운로드 (\(missing.count)개)", systemImage: "arrow.down.circle") {
+                    for video in missing { downloads.download(video, folderName: downloadFolderName) }
+                }
+                .disabled(missing.isEmpty)
+                Button("이 시즌 다운로드 모두 삭제 (\(done.count)개)", systemImage: "trash", role: .destructive) {
+                    for video in done { downloads.remove(video) }
+                }
+                .disabled(done.isEmpty)
+            } label: {
+                Image(systemName: done.count == videos.count ? "checkmark.circle.fill" : "arrow.down.circle")
+                    .font(.title3)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("다운로드")
+        }
     }
 
     private func videoFile(_ file: LibraryData.FileEntry) -> VideoFile {

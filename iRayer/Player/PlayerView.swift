@@ -221,7 +221,7 @@ extension PlayerView {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showPlaylist) {
-            PlaylistView(current: model.file) { file in play(file) }
+            PlaylistView(current: model.recordFile) { file in play(file) }
                 .presentationDetents([.medium, .large])
         }
         .fullScreenCover(item: $airPlay) { session in

@@ -35,6 +35,9 @@ struct IRayerApp: App {
                 AppSettings.shared.applyIdleTimer(playing: ExternalDisplay.shared.player != nil)
                 // 다른 기기에서 바꾼 것 받기
                 Task { await SyncEngine.shared.syncNow() }
+                // 다운로드: 파일 앱에서 지운 것은 빼고, 백그라운드에서 끊긴 것은 다시 받는다 (2026-12-12)
+                Downloads.shared.prune()
+                Downloads.shared.retryFailed()
             }
         }
     }

@@ -34,7 +34,10 @@ struct SubtitleOption: Identifiable, Hashable {
 /// VLC 플레이어를 감싸고 재생 상태를 화면에 전달한다
 @Observable
 final class PlayerModel {
+    /// 재생하는 파일. 받아 둔 라이브러리 영상이면 로컬 파일 (해시·제목은 원래 것, 2026-12-12 다운로드)
     let file: VideoFile
+    /// 이어보기 기록에 남길 파일: 받은 파일을 재생해도 원래 라이브러리 주소 (기록은 다른 기기와 동기화된다)
+    let recordFile: VideoFile
 
     var isPlaying = false
     /// 현재 재생 위치 (초)
@@ -184,7 +187,10 @@ final class PlayerModel {
     @ObservationIgnored private var vlcExternalNames: [String] = []
 
     init(file: VideoFile, resume: Bool) {
-        self.file = file
+        // 바뀜 (2026-12-12, 사용자: 다운로드): 탐색에서 받은 파일을 직접 열면 원래 파일로 보고, 받아 둔 영상은 로컬 파일로 재생
+        let origin = Downloads.shared.origin(of: file) ?? file
+        self.recordFile = origin
+        self.file = Downloads.shared.local(for: origin) ?? origin
         self.resume = resume
         self.keepsRecords = OpenedFile.keepsRecords(file.url)
         #if DEBUG
@@ -1094,7 +1100,7 @@ final class PlayerModel {
         }
         // 홈의 이어보기에 쓴다 (몇 초 보다 만 영상은 남기지 않는다)
         if position > 30 || finished {
-            WatchHistory.shared.record(file, finished: finished)
+            WatchHistory.shared.record(recordFile, finished: finished)
         }
     }
 
