@@ -21,7 +21,7 @@ struct TransferActivityWidget: Widget {
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: Self.symbol(state)).font(.title2).foregroundStyle(.tint)
+                    AppLogo(size: 36)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(Self.trailingText(state)).font(.headline.monospacedDigit())
@@ -39,18 +39,14 @@ struct TransferActivityWidget: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: Self.symbol(state)).foregroundStyle(.tint)
+                // 바뀜 (2026-12-12, 사용자): 왼쪽은 앱 아이콘
+                AppLogo(size: 22)
             } compactTrailing: {
-                Ring(state: state).frame(width: 18, height: 18)
+                Ring(state: state).frame(width: 20, height: 20).padding(.trailing, 1)
             } minimal: {
-                Ring(state: state).frame(width: 18, height: 18)
+                Ring(state: state).frame(width: 20, height: 20)
             }
         }
-    }
-
-    static func symbol(_ state: TransferActivityAttributes.ContentState) -> String {
-        if state.finished { return "checkmark.circle.fill" }
-        return state.isDownload ? "arrow.down.circle" : "doc.on.doc"
     }
 
     static func trailingText(_ state: TransferActivityAttributes.ContentState) -> String {
@@ -67,10 +63,11 @@ private struct Ring: View {
         if state.finished {
             Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(.green)
         } else {
+            // 바뀜 (2026-12-12, 사용자): 선이 틀 밖으로 반쯤 나가 아일랜드 가장자리에서 잘리던 것 → 선 굵기 절반만큼 안으로
             ZStack {
-                Circle().stroke(.white.opacity(0.25), lineWidth: 2.5)
-                Circle().trim(from: 0, to: state.fraction ?? 0)
-                    .stroke(.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                Circle().inset(by: 1.5).stroke(.white.opacity(0.25), lineWidth: 3)
+                Circle().inset(by: 1.5).trim(from: 0, to: state.fraction ?? 0)
+                    .stroke(.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
@@ -82,7 +79,7 @@ private struct LockScreenView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: TransferActivityWidget.symbol(state)).font(.title).foregroundStyle(.tint)
+            AppLogo(size: 44)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(state.finished ? (state.isDownload ? "다운로드 끝" : "파일 작업 끝") : (state.isDownload ? "다운로드 중" : "파일 작업 중"))
@@ -95,5 +92,18 @@ private struct LockScreenView: View {
             }
         }
         .foregroundStyle(.white)
+    }
+}
+
+/// 앱 아이콘 (확장의 Assets 에 작게 넣은 것)
+private struct AppLogo: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("AppLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
     }
 }
