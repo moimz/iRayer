@@ -2,6 +2,7 @@ import AppKit
 
 /// 받는 중일 때 Dock 아이콘 오른쪽 아래에 크롬처럼 개수와 진행률 원을 그린다 (2026-11-15, 사용자).
 /// - 개수: 받기 중(다시 시도 포함) + 재생하며 받기가 켜져 있거나 묶는 중인 탭 (앱을 끌 때 묻는 개수와 같다)
+///   + 라이브러리 다운로드 + 파일 작업 (2026-12-12)
 /// - 원: 진행률을 아는 것들의 평균. 아는 것이 없으면 빈 원만 그린다
 /// - 0.5초마다 보되, 개수나 진행률(1% 단위)이 바뀔 때만 다시 그린다. 다 끝나면 원래 아이콘으로
 @MainActor
@@ -37,9 +38,13 @@ final class DockProgress {
     private func current() -> DockProgressView.Value? {
         let downloads = WebDownloads.shared.items.filter(\.isActive)
         let captures = WebTabs.shared.busyCaptures
-        let count = downloads.count + captures.count
+        // 바뀜 (2026-12-12, 사용자): 라이브러리 다운로드(Downloads)와 파일 작업(복사·이동·압축 풀기)도 같이 센다
+        let libraryJobs = Downloads.shared.jobs.filter { $0.failure == nil }
+        let transfers = TransferCenter.shared.tasks.filter(\.isRunning)
+        let count = downloads.count + captures.count + libraryJobs.count + transfers.count
         guard count > 0 else { return nil }
         let fractions = downloads.compactMap(\.progress) + captures.compactMap { WebDownloadStatus.fraction($0) }
+            + libraryJobs.map { $0.fraction ?? 0 } + transfers.compactMap(\.fraction)
         let fraction = fractions.isEmpty ? nil : fractions.reduce(0, +) / Double(fractions.count)
         return .init(count: count, percent: fraction.map { Int(($0 * 100).rounded()) })
     }

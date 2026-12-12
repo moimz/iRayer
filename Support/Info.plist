@@ -33,6 +33,9 @@
 		<string>MaruBuri-SemiBold.otf</string>
 	</array>
 	<!-- 화면을 끄거나 다른 앱으로 가도 영상 소리는 계속 (잠금 화면·제어 센터에서 조작) -->
+	<!-- 다운로드·파일 작업 진행을 다이내믹 아일랜드·잠금 화면에 (iRayerActivity, 2026-12-12) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- location: 다운로드 중에 앱을 나가도 계속 받게 위치를 켜 둔다 (DownloadKeeper, 2026-12-12) -->
 	<key>UIBackgroundModes</key>
 	<array>

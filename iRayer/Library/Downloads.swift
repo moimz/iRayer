@@ -268,6 +268,9 @@ final class Downloads {
             return
         }
         keepAlive(true)
+        #if os(iOS)
+        TransferActivity.shared.poke()  // 다이내믹 아일랜드·잠금 화면에 진행 (2026-12-12)
+        #endif
         running = job
         runner = Task {
             let work = Task { await self.run(job) }

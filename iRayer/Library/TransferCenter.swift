@@ -235,6 +235,9 @@ final class TransferCenter {
     /// 작업 하나를 목록에 넣고 차례가 되면 돈다
     func enqueue(_ task: TransferTask, _ operation: @escaping () async throws -> Void) {
         tasks.insert(task, at: 0)
+        #if os(iOS)
+        TransferActivity.shared.poke()  // 다이내믹 아일랜드·잠금 화면에 진행 (2026-12-12)
+        #endif
         hideBanner?.cancel()
         if !showsBanner { bannerHasFailure = false }
         showsBanner = true
