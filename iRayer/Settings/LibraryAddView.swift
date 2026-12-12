@@ -234,6 +234,12 @@ struct LibraryAddView: View {
                 }
             } else {
                 SettingsActionButton(title: "다시 훑기", systemImage: "arrow.clockwise") { scanner.scan(library) }
+                #if os(macOS)
+                // 모든 작품의 메타데이터를 새로 받는다 (맥만, 다시 훑기 아래, 2026-12-12, 사용자)
+                SettingsActionButton(title: "모든 메타데이터 새로 고침", systemImage: "arrow.down.circle") {
+                    scanner.refreshAllMetadata(library)
+                }
+                #endif
                 SettingsActionButton(title: "못 찾은 파일 다시 매칭", systemImage: "arrow.triangle.2.circlepath") {
                     scanner.scan(library, retryUnmatched: true)
                 }
@@ -246,7 +252,7 @@ struct LibraryAddView: View {
             Text("관리")
         } footer: {
             #if os(macOS)
-            Text("다시 훑기는 새로 넣거나 바뀐 파일을 찾아 매칭합니다. 폴더 정리는 에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 옮깁니다.")
+            Text("다시 훑기는 새로 넣거나 바뀐 파일을 찾아 매칭합니다. 모든 메타데이터 새로 고침은 작품 정보·포스터·회차를 정보 출처에서 다시 받습니다. 폴더 정리는 에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 옮깁니다.")
             #else
             Text("다시 훑기는 새로 넣거나 바뀐 파일을 찾아 매칭합니다. 라이브러리 화면을 아래로 당겨도 됩니다.")
             #endif

@@ -588,28 +588,12 @@ struct LibraryItemView: View {
         LibraryData.videoFile(file, in: library, title: detail.map { LibraryData.playTitle($0, file) })
     }
 
-    /// 메타데이터 새로 고침: 이 작품의 파일을 에이전트에게 다시 물어 작품 정보·옮길 위치를 새로 받는다.
-    /// 파일 없이 Apple TV 구입작만 있으면 작품 정보만 다시 받는다.
+    /// 메타데이터 새로 고침
+    /// 바뀜 (2026-12-12): 받는 일은 LibraryScanner.refreshMetadata 로 옮김 (라이브러리 관리의 모든 메타데이터 새로 고침과 같이 쓴다)
     private func refreshMetadata() async {
-        guard let detail, let entry = library.agents.first(where: { $0.agentID == detail.agentID }),
-              let agent = AgentStore.shared.agent(entry.agentID) else { return }
         refreshing = true
         defer { refreshing = false }
-        // 바뀜 (2026-11-07): 사용자 정의 에이전트(reader)는 정보 출처(TMDB)에서 다시 받게 한 뒤 (새 회차·바뀐 줄거리·포스터)
-        //   파일을 다시 매칭한다. 서버는 평소엔 처음 받은 정보를 계속 쓰고, 이때만 다시 받는다 (직접 고친 작품은 그대로)
-        if agent.type == .custom, let item = try? await agent.customClient.refreshedItem(detail.id, kind: entry.kind) {
-            try? LibraryData.saveItem(item, key: itemKey, agentID: agent.id)
-        }
-        for file in files {
-            guard let hash = file.hash,
-                  let result = try? await agent.client.match(kind: entry.kind, hash: hash, size: file.size, path: file.path, duration: nil,
-                                                             choice: nil, season: file.season, episode: file.episode, episodeEnd: nil),
-                  result.matched == true else { continue }
-            try? LibraryData.saveMatch(result, file: file, agentID: agent.id)
-        }
-        if files.isEmpty, let item = try? await agent.client.item(detail.id, kind: entry.kind) {
-            try? LibraryData.saveItem(item, key: itemKey, agentID: agent.id)
-        }
+        await LibraryScanner.refreshMetadata(itemKey: itemKey, library: library)
         LibraryScanner.shared.refreshViews()
         await load()
     }

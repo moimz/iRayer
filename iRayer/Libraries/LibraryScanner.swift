@@ -94,6 +94,68 @@ final class LibraryScanner {
         tasks[libraryID]?.cancel()
     }
 
+    // MARK: - 메타데이터 새로 고침
+
+    /// 라이브러리의 모든 작품 메타데이터를 새로 받는다 (맥의 라이브러리 관리, 2026-12-12, 사용자).
+    /// 작품 화면의 "메타데이터 새로 고침" 을 작품마다 돌린다 (동시에 4편씩). 훑기와 같은 진행 표시·멈추기를 쓴다
+    func refreshAllMetadata(_ library: LibraryRecord) {
+        guard tasks[library.id] == nil else { return }
+        errors[library.id] = nil
+        running[library.id] = Progress(phase: "메타데이터 새로 고치는 중")
+        tasks[library.id] = Task {
+            let keys = ((try? AppDatabase.library.query(
+                """
+                SELECT item_key FROM files WHERE library_id = ? AND item_key IS NOT NULL
+                UNION SELECT item_key FROM purchases WHERE library_id = ? AND item_key IS NOT NULL
+                """, [.text(library.id), .text(library.id)])) ?? []).compactMap { $0.string("item_key") }
+            running[library.id] = Progress(phase: "메타데이터 새로 고치는 중", done: 0, total: keys.count)
+            do {
+                try await withThrowingTaskGroup(of: Void.self) { group in
+                    var iterator = keys.makeIterator()
+                    func next() -> Bool {
+                        guard let key = iterator.next() else { return false }
+                        group.addTask { await Self.refreshMetadata(itemKey: key, library: library) }
+                        return true
+                    }
+                    for _ in 0..<4 { if !next() { break } }
+                    while try await group.next() != nil {
+                        try Task.checkCancellation()
+                        running[library.id]?.done += 1
+                        if running[library.id]!.done % 10 == 0 { revision += 1 }
+                        _ = next()
+                    }
+                }
+            } catch {}
+            running[library.id] = nil
+            tasks[library.id] = nil
+            revision += 1
+        }
+    }
+
+    /// 작품 하나의 메타데이터 새로 고침: 이 작품의 파일을 에이전트에게 다시 물어 작품 정보·옮길 위치를 새로 받는다.
+    /// 파일 없이 Apple TV 구입작만 있으면 작품 정보만 다시 받는다.
+    /// 바뀜 (2026-12-12): 작품 화면(LibraryItemView)에 있던 것을 모두 새로 고침과 같이 쓰려고 여기로 옮김
+    static func refreshMetadata(itemKey: String, library: LibraryRecord) async {
+        guard let detail = LibraryData.item(itemKey), let entry = library.agents.first(where: { $0.agentID == detail.agentID }),
+              let agent = AgentStore.shared.agent(entry.agentID) else { return }
+        let files = LibraryData.files(ofItem: itemKey, in: library.id)
+        // 바뀜 (2026-11-07): 사용자 정의 에이전트(reader)는 정보 출처(TMDB)에서 다시 받게 한 뒤 (새 회차·바뀐 줄거리·포스터)
+        //   파일을 다시 매칭한다. 서버는 평소엔 처음 받은 정보를 계속 쓰고, 이때만 다시 받는다 (직접 고친 작품은 그대로)
+        if agent.type == .custom, let item = try? await agent.customClient.refreshedItem(detail.id, kind: entry.kind) {
+            try? LibraryData.saveItem(item, key: itemKey, agentID: agent.id)
+        }
+        for file in files {
+            guard let hash = file.hash,
+                  let result = try? await agent.client.match(kind: entry.kind, hash: hash, size: file.size, path: file.path, duration: nil,
+                                                             choice: nil, season: file.season, episode: file.episode, episodeEnd: nil),
+                  result.matched == true else { continue }
+            try? LibraryData.saveMatch(result, file: file, agentID: agent.id)
+        }
+        if files.isEmpty, let item = try? await agent.client.item(detail.id, kind: entry.kind) {
+            try? LibraryData.saveItem(item, key: itemKey, agentID: agent.id)
+        }
+    }
+
     // MARK: - 훑기
 
     private struct Found {
