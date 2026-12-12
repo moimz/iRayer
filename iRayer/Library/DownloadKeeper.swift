@@ -1,14 +1,16 @@
 #if os(iOS)
 import CoreLocation
 
-/// 다운로드 중에 앱을 나가도 멈추지 않게 위치를 아주 낮은 정확도로 켜 둔다 (위치 값은 쓰지 않는다, 2026-12-12 사용자).
+/// 다운로드·파일 작업 중에 앱을 나가도 멈추지 않게 위치를 아주 낮은 정확도로 켜 둔다 (위치 값은 쓰지 않는다, 2026-12-12 사용자).
 /// iOS 는 위치를 받는 중인 앱을 백그라운드에서 멈추지 않는다 (iVNC BackgroundKeeper 와 같은 방식).
-/// 설정 › 일반 "백그라운드에서 다운로드" 가 켜져 있고 받는 것이 있을 때만 켠다. 받는 동안 상태 막대에 위치 표시가 보인다.
+/// 설정 › 일반 "백그라운드에서 계속하기" 가 켜져 있고 하는 일이 있을 때만 켠다. 그동안 상태 막대에 위치 표시가 보인다.
+/// 바뀜 (2026-12-12, 사용자): 파일 작업(복사·이동·삭제·압축 풀기)도 붙잡는다 — 붙잡은 쪽마다 따로 켜고 끈다
 final class DownloadKeeper: NSObject, CLLocationManagerDelegate {
     static let shared = DownloadKeeper()
     private let manager = CLLocationManager()
-    /// 받는 것이 있다
-    private var wanted = false
+    /// 붙잡은 쪽 (다운로드 · 파일 작업)
+    private var holders = Set<String>()
+    private var wanted: Bool { !holders.isEmpty }
     private var running = false
 
     override init() {
@@ -20,8 +22,8 @@ final class DownloadKeeper: NSObject, CLLocationManagerDelegate {
         manager.showsBackgroundLocationIndicator = true
     }
 
-    func set(_ on: Bool) {
-        wanted = on
+    func set(_ on: Bool, for holder: String = "download") {
+        if on { holders.insert(holder) } else { holders.remove(holder) }
         refresh()
     }
 

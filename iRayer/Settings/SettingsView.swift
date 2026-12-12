@@ -74,13 +74,13 @@ private struct GeneralSettingsPage: View {
             // 앱 잠금 (Face ID + 앱 암호) (2026-11-12, 사용자)
             AppLockSection()
             AdultFilterSection(asking: $askingPIN)
-            // 다운로드 (2026-12-12, 사용자): 받는 동안 앱을 나가도 계속 받기
+            // 다운로드·파일 작업 (2026-12-12, 사용자): 하는 동안 앱을 나가도 계속
             Section {
-                Toggle("백그라운드에서 다운로드", isOn: $settings.downloadInBackground)
+                Toggle("백그라운드에서 계속하기", isOn: $settings.downloadInBackground)
             } header: {
-                Text("다운로드")
+                Text("다운로드·파일 작업")
             } footer: {
-                Text("받는 동안 앱을 나가거나 화면을 꺼도 계속 받습니다. 그동안만 위치를 가장 낮은 정확도로 켜 두며(위치 값은 쓰지 않습니다) 상태 막대에 위치 표시가 보입니다. 끄면 앱을 나간 뒤 잠시 뒤에 멈추고, 앱으로 돌아오면 이어 받습니다.")
+                Text("다운로드와 파일 작업(복사·이동·삭제·압축 풀기)을 하는 동안 앱을 나가거나 화면을 꺼도 계속합니다. 그동안만 위치를 가장 낮은 정확도로 켜 두며(위치 값은 쓰지 않습니다) 상태 막대에 위치 표시가 보입니다. 진행은 다이내믹 아일랜드·잠금 화면에 보입니다. 끄면 앱을 나간 뒤 잠시 뒤에 멈추고, 다운로드는 앱으로 돌아오면 이어 받습니다.")
             }
         }
         .navigationTitle("일반")

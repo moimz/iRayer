@@ -292,6 +292,8 @@ final class TransferCenter {
     private func begin() {
         AppSettings.shared.isTransferring = true
         #if os(iOS)
+        // 바뀜 (2026-12-12, 사용자): 앱을 나가도 계속 (위치 유지, 설정 › 일반 › 백그라운드에서 계속하기)
+        DownloadKeeper.shared.set(true, for: "transfer")
         if backgroundTask == .invalid {
             backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "파일 작업") { [weak self] in
                 self?.endBackgroundTask()
@@ -303,6 +305,9 @@ final class TransferCenter {
     private func end() {
         guard !isBusy else { return }
         AppSettings.shared.isTransferring = false
+        #if os(iOS)
+        DownloadKeeper.shared.set(false, for: "transfer")
+        #endif
         endBackgroundTask()
         // 모두 잘 끝났으면 "작업 완료" 를 잠깐 보여주고 내린다
         guard !bannerHasFailure else { return }
