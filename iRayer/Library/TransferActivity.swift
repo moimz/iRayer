@@ -32,7 +32,8 @@ final class TransferActivity {
     private func current() -> TransferActivityAttributes.ContentState? {
         let downloads = Downloads.shared
         let jobs = downloads.jobs.filter { $0.failure == nil }
-        let transfers = TransferCenter.shared.tasks.filter(\.isRunning)
+        // 파일 작업은 서버와 주고받는 것만 (로컬 작업은 거의 즉시 끝난다, 2026-12-12 사용자)
+        let transfers = TransferCenter.shared.tasks.filter { $0.isRunning && $0.usesNetwork }
         let remaining = jobs.count + transfers.count
         guard remaining > 0 else { return nil }
         if let job = downloads.running ?? jobs.first {

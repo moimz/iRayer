@@ -25,6 +25,8 @@ final class TransferTask: Identifiable {
     var finishedAt: Date?
 
     @ObservationIgnored fileprivate var work: Task<Void, Never>?
+    /// 서버와 주고받는 작업 (업로드·다운로드, 서버의 압축 풀기). 이것만 백그라운드 유지·라이브 액티비티 (2026-12-12, 사용자: 로컬 작업은 거의 즉시 끝난다)
+    var usesNetwork = false
 
     init(title: String, systemImage: String) {
         self.title = title
@@ -126,6 +128,7 @@ final class TransferCenter {
         let task = TransferTask(title: "\(Self.describe(items))을(를) '\(folder.name.isEmpty ? LocationStore.thisDeviceName : folder.name)'(으)로 \(verb)",
                                 systemImage: move ? "folder" : "doc.on.doc")
         task.total = items.reduce(0) { $0 + $1.size }
+        task.usesNetwork = items.contains { $0.serverID != nil } || folder.serverID != nil
         enqueue(task) {
             var skipped = 0
             for item in items {
@@ -173,6 +176,7 @@ final class TransferCenter {
         let rar = archive as? RarArchive
         // RAR 은 먼저 한 번에 모두 풀어 두고(진행률 앞 절반) 그것을 옮긴다(뒤 절반). 하나씩 꺼내면 솔리드 RAR 은 매번 처음부터 풀어야 한다.
         if rar != nil { task.total *= 2 }
+        task.usesNetwork = file.serverID != nil
         enqueue(task) {
             defer { rar?.removeUnpacked() }
             if let rar {
@@ -249,6 +253,7 @@ final class TransferCenter {
                 return
             }
             self.begin()
+            self.updateKeeper()
             do {
                 try await operation()
                 task.state = .finished
@@ -264,10 +269,18 @@ final class TransferCenter {
             task.finishedAt = .now
             self.revision += 1
             self.saveHistory()
+            self.updateKeeper()
             self.end()
         }
         task.work = work
         queue = work
+    }
+
+    /// 서버와 주고받는 작업이 도는 동안만 앱을 나가도 계속 (위치 유지, 설정 › 일반 › 백그라운드에서 계속하기, 2026-12-12 사용자)
+    private func updateKeeper() {
+        #if os(iOS)
+        DownloadKeeper.shared.set(tasks.contains { $0.isRunning && $0.usesNetwork }, for: "transfer")
+        #endif
     }
 
     func clearFinished() {
@@ -292,8 +305,6 @@ final class TransferCenter {
     private func begin() {
         AppSettings.shared.isTransferring = true
         #if os(iOS)
-        // 바뀜 (2026-12-12, 사용자): 앱을 나가도 계속 (위치 유지, 설정 › 일반 › 백그라운드에서 계속하기)
-        DownloadKeeper.shared.set(true, for: "transfer")
         if backgroundTask == .invalid {
             backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "파일 작업") { [weak self] in
                 self?.endBackgroundTask()
@@ -305,9 +316,6 @@ final class TransferCenter {
     private func end() {
         guard !isBusy else { return }
         AppSettings.shared.isTransferring = false
-        #if os(iOS)
-        DownloadKeeper.shared.set(false, for: "transfer")
-        #endif
         endBackgroundTask()
         // 모두 잘 끝났으면 "작업 완료" 를 잠깐 보여주고 내린다
         guard !bannerHasFailure else { return }
