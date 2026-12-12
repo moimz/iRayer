@@ -89,7 +89,6 @@ final class Downloads {
             jobs = saved.pending.map { Job(video: $0.video, folderName: $0.folderName) }
         }
         #if os(iOS)
-        moveOutOfDocuments()
         Self.setExcludedFromBackup(Self.folder, true)
         #endif
         prune()
@@ -104,27 +103,6 @@ final class Downloads {
         var values = URLResourceValues()
         values.isExcludedFromBackup = excluded
         try? url.setResourceValues(values)
-    }
-
-    /// 한 번만 (2026-12-12): 이 기기(Documents)에 받았던 작품 폴더를 앱 전용 폴더로 옮기고, Documents 백업 제외를 푼다
-    private func moveOutOfDocuments() {
-        let flag = "downloadsMovedOutOfDocuments"
-        guard !UserDefaults.standard.bool(forKey: flag) else { return }
-        UserDefaults.standard.set(true, forKey: flag)
-        let fileManager = FileManager.default
-        let old = URL.documentsDirectory
-        try? fileManager.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        // 받은 것·받던 것(.part)의 작품 폴더
-        var names = Set(records.values.compactMap { $0.path.split(separator: "/").first.map(String.init) })
-        for job in jobs { names.insert(Self.directory(for: job).lastPathComponent) }
-        for name in names {
-            let source = old.appending(path: name, directoryHint: .isDirectory)
-            let target = Self.folder.appending(path: name, directoryHint: .isDirectory)
-            guard fileManager.fileExists(atPath: source.path(percentEncoded: false)),
-                  !fileManager.fileExists(atPath: target.path(percentEncoded: false)) else { continue }
-            try? fileManager.moveItem(at: source, to: target)
-        }
-        Self.setExcludedFromBackup(old, false)
     }
     #endif
 
