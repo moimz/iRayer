@@ -146,7 +146,8 @@ final class LibraryScanner {
         }
         for file in files {
             guard let hash = file.hash,
-                  let result = try? await agent.client.match(kind: entry.kind, hash: hash, size: file.size, path: file.path, duration: nil,
+                  let result = try? await agent.client.match(kind: entry.kind, hash: hash, size: file.size, path: file.path,
+                                                             duration: FileInfoStore.shared.info(for: "#\(hash)|\(file.size)")?.duration,
                                                              choice: nil, season: file.season, episode: file.episode, episodeEnd: nil),
                   result.matched == true else { continue }
             try? LibraryData.saveMatch(result, file: file, agentID: agent.id)
@@ -516,7 +517,8 @@ final class LibraryScanner {
         var failed = false
         for (agent, kind) in agents {
             do {
-                let result = try await agent.client.match(kind: kind, hash: hash, size: file.size, path: file.path, duration: nil)
+                let result = try await agent.client.match(kind: kind, hash: hash, size: file.size, path: file.path,
+                                                          duration: FileInfoStore.shared.info(for: "#\(hash)|\(file.size)")?.duration)
                 if result.matched == true, result.item != nil {
                     try LibraryData.saveMatch(result, libraryID: library.id, folderID: file.folderID, path: file.path, agentID: agent.id)
                     return

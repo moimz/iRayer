@@ -989,8 +989,18 @@ struct AddToPlaylistMenu: View {
 
     var body: some View {
         Menu("재생목록에 추가", systemImage: "text.badge.plus") {
+            // 바뀜 (2026-12-14, 사용자): 이미 든 재생목록은 체크, 다시 누르면 뺀다 (여러 항목이면 모두 들어 있을 때만 체크)
             ForEach(playlists.lists) { list in
-                Button(list.name) { playlists.add(items, to: list.id) }
+                Toggle(list.name, isOn: Binding {
+                    items.allSatisfy { item in list.items.contains { $0.key == item.key } }
+                } set: { on in
+                    if on {
+                        playlists.add(items, to: list.id)
+                    } else {
+                        let keys = Set(items.map(\.key))
+                        playlists.setItems(list.items.filter { !keys.contains($0.key) }, of: list.id)
+                    }
+                })
             }
             if !playlists.lists.isEmpty { Divider() }
             Button("새 재생목록…") { onNew(items) }

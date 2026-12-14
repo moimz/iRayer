@@ -147,7 +147,8 @@ enum LibraryOrganizer {
         if let hash = move.file.hash, let agentID = move.file.itemKey?.split(separator: ":").first.map(String.init),
            let agent = AgentStore.shared.agent(agentID), agent.type == .custom,
            let kind = library.agents.first(where: { $0.agentID == agentID })?.kind {
-            _ = try? await agent.customClient.match(kind: kind, hash: hash, size: move.file.size, path: path, duration: nil)
+            _ = try? await agent.customClient.match(kind: kind, hash: hash, size: move.file.size, path: path,
+                                                    duration: FileInfoStore.shared.info(for: "#\(hash)|\(move.file.size)")?.duration)
         }
 
         // 비게 된 폴더 (숨김 파일만 남은 것) 지우기

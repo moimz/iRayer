@@ -207,7 +207,8 @@ private struct ManualMatchPanel: View {
         matching = candidate.id.value
         errorMessage = nil
         do {
-            let result = try await agent.client.match(kind: kind, hash: hash, size: file.size, path: file.path, duration: nil,
+            let result = try await agent.client.match(kind: kind, hash: hash, size: file.size, path: file.path,
+                                                      duration: FileInfoStore.shared.info(for: "#\(hash)|\(file.size)")?.duration,
                                                       choice: candidate.id.value, season: file.season, episode: file.episode)
             if result.matched == true {
                 try LibraryData.saveMatch(result, file: file, agentID: agent.id)
@@ -386,7 +387,8 @@ private struct BatchMatchSheet: View {
         for row in targets {
             do {
                 let season = isSeries && row.episode != nil ? (row.season ?? onlySeason) : row.season
-                let result = try await agent.client.match(kind: kind, hash: row.file.hash!, size: row.file.size, path: row.file.path, duration: nil,
+                let result = try await agent.client.match(kind: kind, hash: row.file.hash!, size: row.file.size, path: row.file.path,
+                                                          duration: FileInfoStore.shared.info(for: "#\(row.file.hash!)|\(row.file.size)")?.duration,
                                                           choice: candidate.id.value, season: season, episode: row.episode)
                 if result.matched == true {
                     try LibraryData.saveMatch(result, file: row.file, agentID: agent.id)

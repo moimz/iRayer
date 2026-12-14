@@ -87,6 +87,8 @@ struct LibraryItemsView: View {
         case .name: return found
         case .added: return found.sorted { ($0.added ?? .distantPast) > ($1.added ?? .distantPast) }
         case .year: return found.sorted { ($0.year ?? 0) > ($1.year ?? 0) }
+        // 긴 것부터 (2026-12-14, 사용자). 길이를 모르는 작품은 뒤로
+        case .duration: return found.sorted { (totalDuration($0) ?? -1) > (totalDuration($1) ?? -1) }
         }
     }
 
@@ -242,13 +244,14 @@ struct LibraryItemsView: View {
 
     /// 작품 정렬 (라이브러리마다 기억)
     enum Sort: String, CaseIterable {
-        case name, added, year
+        case name, added, year, duration
 
         var title: String {
             switch self {
             case .name: "이름순"
             case .added: "최근 추가순"
             case .year: "연도순"
+            case .duration: "재생 시간순"
             }
         }
     }
@@ -299,10 +302,15 @@ struct LibraryItemsView: View {
         if let year = item.year { parts.append(String(year)) }
         if item.isSeries { parts.append("\(item.files)편") }
         // 재생 시간 (파일 정보를 다 읽은 작품만: 여러 파일이면 합, 시리즈는 모든 회차 합, 2026-12-14 사용자)
-        let files = itemFiles[item.key] ?? []
-        let durations = files.map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
-        if !durations.isEmpty, durations.allSatisfy({ $0 > 0 }) { parts.append(Self.totalTimeText(durations.reduce(0, +))) }
+        if let total = totalDuration(item) { parts.append(Self.totalTimeText(total)) }
         return parts.joined(separator: " · ")
+    }
+
+    /// 작품의 재생 시간 (파일 정보를 다 읽었을 때만, 여러 파일이면 합)
+    private func totalDuration(_ item: LibraryData.ItemSummary) -> Double? {
+        let durations = (itemFiles[item.key] ?? []).map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
+        guard !durations.isEmpty, durations.allSatisfy({ $0 > 0 }) else { return nil }
+        return durations.reduce(0, +)
     }
 
     private func reload() {
