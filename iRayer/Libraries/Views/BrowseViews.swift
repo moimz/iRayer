@@ -89,6 +89,8 @@ struct LibraryStack<Content: View>: View {
             AppNavigationStack(history: history) {
                 content()
                     .libraryDestinations(history)
+                    // 바뀜 (2026-12-14): 재생목록의 "폴더에서 보기" 가 폴더 화면을 연다
+                    .locationDestinations()
                     .environment(\.inLibraryStack, true)
             }
         }
@@ -804,8 +806,29 @@ struct PlaylistDetail: View {
                 .buttonStyle(.plain)
                 .contextMenu {
                     Button("재생", systemImage: "play") { play(from: entry.index) }
+                    goMenu(entry.item)
                     Button("재생목록에서 제거", systemImage: "minus.circle", role: .destructive) { remove(entry.index) }
                 }
+            }
+        }
+    }
+
+    /// 라이브러리에서 보기(작품 화면, 시리즈는 그 시즌) · 폴더에서 보기(그 파일이 든 저장소 폴더) (2026-12-14, 사용자)
+    /// 재생목록 항목은 라이브러리 파일이라 둘 다 보인다. 라이브러리에서 빠진 파일이면 없다
+    @ViewBuilder
+    private func goMenu(_ item: Playlists.Item) -> some View {
+        if let found = LibraryData.file(forKey: item.key) {
+            if let key = found.file.itemKey {
+                Button("라이브러리에서 보기", systemImage: "rectangle.stack") {
+                    let isSeries = LibraryData.item(key)?.isSeries == true
+                    history?.path.append(BrowseItemRoute(libraryID: found.library.id, key: key, season: isSeries ? found.file.season : nil))
+                }
+            }
+            Button("폴더에서 보기", systemImage: "folder") {
+                let video = LibraryData.videoFile(found.file, in: found.library, title: nil)
+                let folder = video.url.deletingLastPathComponent()
+                history?.path.append(FolderRoute(url: folder, title: folder.lastPathComponent.removingPercentEncoding ?? folder.lastPathComponent,
+                                                 serverID: video.serverID))
             }
         }
     }
