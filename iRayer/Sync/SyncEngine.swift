@@ -258,6 +258,8 @@ final class SyncEngine {
         // 시각이 같으면(둘 다 처음 올린 1970) 이 기기 것을 둔다
         if let local = state.stamps[name], local >= remoteDate, kind.payload(key) != nil {
             unapplied[record.recordID] = nil
+            // 바뀜 (2026-12-14): 이 기기 것이 더 새로우면 못 읽음 표시도 지운다 (안 지워 켤 때마다 다시 받던 것)
+            state.unreadable?[name] = nil
             return
         }
         // 바뀜 (2026-11-09): 먼저 적용해 보고, 읽었을 때만 받은 시각을 적는다 (못 읽었는데 시각부터 적어 다시 받지 않던 것 — 287 TV시리즈)
