@@ -120,6 +120,18 @@ enum LibraryData {
         .sorted { KoreanIndex.precedes($0.title, $1.title) }
     }
 
+    /// 라이브러리 작품마다 매칭된 파일 크기 합 (라이브러리 화면 맨 아래 합계, 2026-12-14 사용자)
+    static func itemSizes(in libraryID: String) -> [String: Int64] {
+        let rows = (try? database.query(
+            "SELECT item_key, SUM(size) AS size FROM files WHERE library_id = ? AND status = 'matched' AND item_key IS NOT NULL GROUP BY item_key",
+            [.text(libraryID)])) ?? []
+        var sizes: [String: Int64] = [:]
+        for row in rows {
+            if let key = row.string("item_key") { sizes[key] = row.int64("size") ?? 0 }
+        }
+        return sizes
+    }
+
     // MARK: - 둘러보기 (모든 라이브러리)
 
     struct GenreEntry: Identifiable, Hashable {

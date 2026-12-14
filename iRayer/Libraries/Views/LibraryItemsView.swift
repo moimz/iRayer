@@ -6,6 +6,8 @@ struct LibraryItemsView: View {
     @State private var scanner = LibraryScanner.shared
     @State private var items: [LibraryData.ItemSummary] = []
     @State private var counts: [String: Int] = [:]
+    /// 작품마다 파일 크기 합 (맨 아래 합계)
+    @State private var sizes: [String: Int64] = [:]
     @State private var showsUnmatched = false
     /// 폴더 정리 묻기 (맥): 옮길 파일, 이미 물어본 파일
     @State private var asksOrganize = false
@@ -107,6 +109,7 @@ struct LibraryItemsView: View {
                                 .allowsHitTesting(false)
                         }
                     }
+                summary(shown)
             }
             .padding(pagePadding)
         }
@@ -161,6 +164,21 @@ struct LibraryItemsView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    /// 목록 맨 아래 합계: 작품 수 · 파일 수 · 용량 (애플 뮤직의 "53곡, 3시간 56분" 처럼, 2026-12-14 사용자). 지금 보기·찾기 결과 기준
+    @ViewBuilder
+    private func summary(_ shown: [LibraryData.ItemSummary]) -> some View {
+        if !shown.isEmpty {
+            let files = shown.reduce(0) { $0 + $1.files }
+            let size = shown.reduce(Int64(0)) { $0 + (sizes[$1.key] ?? 0) }
+            let parts = ["작품 \(shown.count)개"] + (files > 0 ? ["파일 \(files)개", size.formatted(.byteCount(style: .file))] : [])
+            Text(parts.joined(separator: " · "))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
         }
     }
 
@@ -272,6 +290,7 @@ struct LibraryItemsView: View {
     private func reload() {
         items = LibraryData.items(in: library.id)
         counts = LibraryData.counts(in: library.id)
+        sizes = LibraryData.itemSizes(in: library.id)
     }
 }
 
