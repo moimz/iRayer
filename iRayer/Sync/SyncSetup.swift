@@ -26,5 +26,6 @@ extension SyncEngine {
         #endif
         // 등록한 다음에 옮겨야 바뀐 설정이 다른 기기로 간다
         FolderOptionsStore.shared.migrateToAddedFolders()
+        PlaybackStateStore.shared.stripMovedMedia()  // 임시 (2026-12-14): 한 번 돌리고 뺀다 (엔진을 켠 뒤라야 iCloud 로 간다)
     }
 }
