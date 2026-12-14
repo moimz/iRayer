@@ -190,11 +190,12 @@ struct LibraryItemsView: View {
         }
     }
 
-    /// "3일 4시간 12분" (0 인 단위는 뺀다)
+    /// "3일 4시간", "4시간 12분" (0 인 단위는 뺀다. 일 단위가 있으면 분은 뺀다, 2026-12-14 사용자)
     static func totalTimeText(_ seconds: Double) -> String {
         let minutes = Int(seconds / 60)
         let days = minutes / 1440, hours = minutes % 1440 / 60, rest = minutes % 60
-        let parts = [days > 0 ? "\(days)일" : nil, hours > 0 ? "\(hours)시간" : nil, rest > 0 || minutes == 0 ? "\(rest)분" : nil]
+        let parts = [days > 0 ? "\(days)일" : nil, hours > 0 ? "\(hours)시간" : nil,
+                     days == 0 && (rest > 0 || minutes == 0) ? "\(rest)분" : nil]
         return parts.compactMap { $0 }.joined(separator: " ")
     }
 

@@ -192,6 +192,14 @@ final class LibraryScanner {
                 known[key(folderID, path)] = (folderID, path, row.int64("size") ?? 0, row.double("modified_at") ?? 0, row.string("status") ?? "new")
             }
         }
+        // 바뀜 (2026-12-14, 사용자): 전에 파일이 있던 폴더가 통째로 비어 보이면 지우지 않고 멈춘다
+        //   (서버 접속 실패는 폴더를 읽을 때 오류로 이미 멈춘다. 공유 폴더가 잠깐 비어 보이거나 마운트가 빠진 경우까지)
+        let foundCount = Dictionary(grouping: found, by: \.folderID).mapValues(\.count)
+        let knownCount = Dictionary(grouping: known.values, by: \.folderID).mapValues(\.count)
+        for folder in library.folders where foundCount[folder.id] == nil && (knownCount[folder.id] ?? 0) > 0 {
+            let name = folder.rootURL.lastPathComponent.removingPercentEncoding ?? folder.rootURL.lastPathComponent
+            throw ScanStopped.emptyFolder(name)
+        }
         let keys = Set(found.map { key($0.folderID, $0.path) })
         try database.transaction {
             for (fileKey, old) in known where !keys.contains(fileKey) {
@@ -261,6 +269,17 @@ final class LibraryScanner {
 
         // 6. 파일 정보가 없는 파일 (예전에 훑은 것, 다른 기기도 아직 못 읽은 것): 앞뒤 64KB 만 다시 읽는다 (2026-12-14)
         try await fillFileInfo(library, found: found)
+    }
+
+    /// 훑기를 멈춘 까닭 (라이브러리 화면 위쪽에 보인다)
+    enum ScanStopped: LocalizedError {
+        case emptyFolder(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .emptyFolder(let name): "'\(name)' 폴더에 영상이 없어 훑기를 중지했습니다. 서버 연결을 확인하세요. (라이브러리는 그대로 유지됩니다)"
+            }
+        }
     }
 
     // MARK: - 파일 정보
