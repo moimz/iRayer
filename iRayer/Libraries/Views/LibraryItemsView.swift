@@ -213,17 +213,31 @@ struct LibraryItemsView: View {
     private var statusBar: some View {
         let problems = (counts["unmatched"] ?? 0) + (counts["error"] ?? 0)
         if let progress = scanner.running[library.id] {
-            HStack(spacing: 10) {
-                ProgressView().controlSize(.small)
-                Text(progress.total > 0 ? "\(progress.phase) \(progress.done)/\(progress.total)" : progress.phase)
-                    .foregroundStyle(.secondary)
+            // 바뀜 (2026-12-14, 사용자: 줄바꿈이 엉망): 한 줄 제목(단계 · 개수 · 중지) + 아래 전체 폭 막대, 둥근 칸 안에
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    if progress.total == 0 { ProgressView().controlSize(.small) }
+                    Text(progress.phase)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    if progress.total > 0 {
+                        Text("\(progress.done) / \(progress.total)")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    Button("중지") { scanner.cancel(library.id) }
+                        .buttonStyle(.borderless)
+                }
                 if progress.total > 0 {
                     ProgressView(value: Double(progress.done), total: Double(progress.total))
-                        .frame(maxWidth: 220)
+                        .progressViewStyle(.linear)
                 }
-                Button("중지") { scanner.cancel(library.id) }
-                    .buttonStyle(.borderless)
             }
+            .font(.subheadline)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 520, alignment: .leading)
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
         } else if let error = scanner.errors[library.id] {
             Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
         }
