@@ -257,6 +257,60 @@ final class LibraryScanner {
 
         // 5. Apple TV 구입작
         try await matchPurchases(library, agents: agents)
+
+        // 6. 파일 정보가 없는 파일 (예전에 훑은 것, 다른 기기도 아직 못 읽은 것): 앞뒤 64KB 만 다시 읽는다 (2026-12-14)
+        try await fillFileInfo(library, found: found)
+    }
+
+    // MARK: - 파일 정보
+
+    /// 파일 정보 읽어 두기 (이미 있으면 그대로: 다른 기기가 읽었거나 재생해서 잰 것)
+    static func probe(key: String, url: URL, size: Int64, serverID: UUID?, head: Data, tail: Data) async {
+        guard !FileInfoStore.shared.has(key) else { return }
+        let read = FileHasher.reader(url, serverID: serverID)
+        let name = url.lastPathComponent
+        let info = await Task.detached(priority: .utility) {
+            await FileProbe.probe(name: name, size: size, head: head, tail: tail, read: read)
+        }.value
+        // 못 읽은 형식도 빈 정보로 적어 둔다 (훑을 때마다 다시 읽지 않게, 재생하면 채워진다)
+        FileInfoStore.shared.saveProbed(info ?? FileInfo(), for: key)
+    }
+
+    private func fillFileInfo(_ library: LibraryRecord, found: [Found]) async throws {
+        let rows = (try? AppDatabase.library.query("SELECT folder_id, path, hash FROM files WHERE library_id = ? AND hash IS NOT NULL",
+                                                   [.text(library.id)])) ?? []
+        var hashes: [String: String] = [:]
+        for row in rows {
+            if let folderID = row.string("folder_id"), let path = row.string("path"), let hash = row.string("hash") {
+                hashes[folderID + "\n" + path] = hash
+            }
+        }
+        var seen = Set<String>()
+        let pending = found.compactMap { file -> (Found, String)? in
+            guard let hash = hashes[file.folderID + "\n" + file.path] else { return nil }
+            let key = "#\(hash)|\(file.size)"
+            guard !FileInfoStore.shared.has(key), seen.insert(key).inserted else { return nil }
+            return (file, key)
+        }
+        guard !pending.isEmpty else { return }
+        running[library.id] = Progress(phase: "파일 정보 읽는 중", done: 0, total: pending.count)
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var iterator = pending.makeIterator()
+            func next() -> Bool {
+                guard let (file, key) = iterator.next() else { return false }
+                group.addTask {
+                    guard let chunks = try? await FileHasher.chunks(file.url, size: file.size, serverID: file.serverID) else { return }
+                    await Self.probe(key: key, url: file.url, size: file.size, serverID: file.serverID, head: chunks.head, tail: chunks.tail)
+                }
+                return true
+            }
+            for _ in 0..<4 { if !next() { break } }
+            while try await group.next() != nil {
+                try Task.checkCancellation()
+                running[library.id]?.done += 1
+                _ = next()
+            }
+        }
     }
 
     // MARK: - Apple TV 구입작
@@ -443,7 +497,10 @@ final class LibraryScanner {
     private func match(_ file: Found, library: LibraryRecord, agents: [(AgentRecord, String)]) async {
         let hash: String
         do {
-            hash = try await FileHasher.hash(file.url, size: file.size, serverID: file.serverID)
+            // 바뀜 (2026-12-14): 해시를 만들며 읽은 앞뒤 64KB 로 파일 정보(길이·코덱·트랙)도 읽는다
+            let read = try await FileHasher.hashWithChunks(file.url, size: file.size, serverID: file.serverID)
+            hash = read.hash
+            await Self.probe(key: "#\(hash)|\(file.size)", url: file.url, size: file.size, serverID: file.serverID, head: read.head, tail: read.tail)
             try? AppDatabase.library.execute("UPDATE files SET hash = ? WHERE library_id = ? AND folder_id = ? AND path = ?",
                                              [.text(hash), .text(library.id), .text(file.folderID), .text(file.path)])
         } catch {

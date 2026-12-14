@@ -25,7 +25,8 @@ struct VideoPlaybackState: Codable, Equatable {
 }
 
 /// 영상의 해상도·코덱 (1.0 에서는 Plex 가 알려 주던 것. 이제는 처음 재생할 때 VLC 가 알아낸 것을 저장한다)
-struct MediaInfo: Codable, Equatable {
+/// 바뀜 (2026-12-14): 파일 정보(FileInfoStore)로 옮김. 재생 상태의 media 는 옛 기록을 읽을 때만. 훑기(백그라운드)에서도 만들려고 nonisolated
+nonisolated struct MediaInfo: Codable, Equatable {
     var width: Int
     var height: Int
     /// FourCC 소문자 (h264, hevc …)

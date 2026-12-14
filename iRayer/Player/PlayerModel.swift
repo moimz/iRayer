@@ -413,8 +413,10 @@ final class PlayerModel {
     }
 
     /// 처음 장면이 나오면 해상도·코덱을 재생 기록에 남긴다 (한 번만, iCloud 로 다른 기기에도)
+    /// 바뀜 (2026-12-14): 재생 상태 대신 파일 정보(FileInfoStore)에. 훑을 때 읽은 값이 있어도 재생해서 잰 값으로 한 번 고친다
+    ///   (오디오·자막 트랙 목록은 훑을 때 읽은 것을 둔다. 없으면 지금 듣는 트랙 하나)
     private func saveMediaInfo() {
-        guard store.state(for: file.stateKey).media == nil else { return }
+        guard !FileInfoStore.shared.isPlayed(file.stateKey) else { return }
         let tracks = (player.media?.tracksInformation as? [[String: Any]]) ?? []
         let fourCC = { (track: [String: Any]) -> String? in
             guard let codec = (track[VLCMediaTracksInformationCodec] as? NSNumber)?.uint32Value, codec != 0 else { return nil }
@@ -428,16 +430,24 @@ final class PlayerModel {
         let width = (video?[VLCMediaTracksInformationVideoWidth] as? NSNumber)?.intValue ?? Int(player.videoSize.width)
         let height = (video?[VLCMediaTracksInformationVideoHeight] as? NSNumber)?.intValue ?? Int(player.videoSize.height)
         guard width > 0 || audio != nil else { return }
-        let info = MediaInfo(width: width, height: height, videoCodec: video.flatMap(fourCC), audioCodec: audio.flatMap(fourCC),
-                             audioChannels: (audio?[VLCMediaTracksInformationAudioChannelsNumber] as? NSNumber)?.intValue,
-                             interleaveSkew: interleaveSkew)
-        remember { $0.media = info }
+        let length = Double(player.media?.length.intValue ?? 0) / 1000
+        let skew = interleaveSkew
+        FileInfoStore.shared.update(file.stateKey) { info in
+            if width > 0 { info.width = width; info.height = height }
+            if let codec = video.flatMap(fourCC) { info.videoCodec = codec }
+            if info.audio.isEmpty, let codec = audio.flatMap(fourCC) {
+                info.audio = [FileInfo.Track(codec: codec, channels: (audio?[VLCMediaTracksInformationAudioChannelsNumber] as? NSNumber)?.intValue)]
+            }
+            if length > 0 { info.duration = length }
+            if let skew { info.interleaveSkew = skew }
+            info.played = true
+        }
     }
 
     /// MP4·MOV 면 목차만 따로 읽어 소리·영상이 얼마나 떨어져 저장됐는지 잰다 (한 번만, 2026-11-10 사용자: 파일 정보에 * 표시)
     private func measureInterleave() {
         let key = file.stateKey
-        guard file.isMP4Family, file.size > 0, store.state(for: key).media?.interleaveSkew == nil else { return }
+        guard file.isMP4Family, file.size > 0, FileInfoStore.shared.info(for: key)?.interleaveSkew == nil else { return }
         let url = file.url, serverID = file.serverID, size = file.size
         let read: MP4Interleave.Reader
         switch url.scheme {
@@ -466,8 +476,9 @@ final class PlayerModel {
             guard let skew = await MP4Interleave.skew(size: size, read: read) else { return }
             await MainActor.run {
                 self?.interleaveSkew = skew
-                PlaybackStateStore.shared.update(key) { state in
-                    if state.media != nil { state.media?.interleaveSkew = skew }
+                // 바뀜 (2026-12-14): 파일 정보에 (재생 상태 대신)
+                if FileInfoStore.shared.info(for: key)?.played == true {
+                    FileInfoStore.shared.update(key) { $0.interleaveSkew = skew }
                 }
             }
         }

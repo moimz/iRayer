@@ -8,16 +8,19 @@ import Foundation
 enum SyncCleanup {
     struct Plan {
         var playback: [String] = []
+        /// 파일 정보 (길이·코덱, 2026-12-14)
+        var fileInfo: [String] = []
         var history: Set<String> = []
         /// 재생목록 id → 남길 항목
         var playlists: [String: [Playlists.Item]] = [:]
         var playlistItemCount = 0
 
-        var isEmpty: Bool { playback.isEmpty && history.isEmpty && playlistItemCount == 0 }
+        var isEmpty: Bool { playback.isEmpty && fileInfo.isEmpty && history.isEmpty && playlistItemCount == 0 }
 
         var summary: String {
             var parts: [String] = []
             if !playback.isEmpty { parts.append("재생 상태 \(playback.count)개") }
+            if !fileInfo.isEmpty { parts.append("파일 정보 \(fileInfo.count)개") }
             if !history.isEmpty { parts.append("이어보기 \(history.count)개") }
             if playlistItemCount > 0 { parts.append("재생목록 항목 \(playlistItemCount)개") }
             return parts.joined(separator: " · ")
@@ -54,6 +57,7 @@ enum SyncCleanup {
 
         var plan = Plan()
         plan.playback = PlaybackStateStore.shared.keys.filter(isGone).sorted()
+        plan.fileInfo = FileInfoStore.shared.keys.filter(isGone).sorted()
         plan.history = Set(WatchHistory.shared.entries.map(\.id).filter(isGone))
         for list in Playlists.shared.lists {
             let kept = list.items.filter { !isGone($0.key) }
@@ -67,6 +71,7 @@ enum SyncCleanup {
 
     static func apply(_ plan: Plan) {
         PlaybackStateStore.shared.remove(plan.playback)
+        FileInfoStore.shared.remove(plan.fileInfo)
         WatchHistory.shared.forget { plan.history.contains($0.stateKey) }
         for (id, items) in plan.playlists { Playlists.shared.setItems(items, of: id) }
     }

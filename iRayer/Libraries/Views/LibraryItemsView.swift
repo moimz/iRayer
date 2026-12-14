@@ -6,8 +6,8 @@ struct LibraryItemsView: View {
     @State private var scanner = LibraryScanner.shared
     @State private var items: [LibraryData.ItemSummary] = []
     @State private var counts: [String: Int] = [:]
-    /// 작품마다 파일 크기 합 (맨 아래 합계)
-    @State private var sizes: [String: Int64] = [:]
+    /// 작품마다 파일 (맨 아래 합계: 용량·재생 시간)
+    @State private var itemFiles: [String: [(key: String?, size: Int64)]] = [:]
     @State private var showsUnmatched = false
     /// 폴더 정리 묻기 (맥): 옮길 파일, 이미 물어본 파일
     @State private var asksOrganize = false
@@ -167,19 +167,33 @@ struct LibraryItemsView: View {
         }
     }
 
-    /// 목록 맨 아래 합계: 작품 수 · 파일 수 · 용량 (애플 뮤직의 "53곡, 3시간 56분" 처럼, 2026-12-14 사용자). 지금 보기·찾기 결과 기준
+    /// 목록 맨 아래 합계: 작품 수 · 파일 수 · 재생 시간 · 용량 (애플 뮤직의 "53곡, 3시간 56분" 처럼, 2026-12-14 사용자). 지금 보기·찾기 결과 기준
+    /// 재생 시간은 파일 정보(훑을 때 읽거나 재생해서 잰 것)를 더한다. 모르는 파일이 있으면 "이상"
     @ViewBuilder
     private func summary(_ shown: [LibraryData.ItemSummary]) -> some View {
         if !shown.isEmpty {
-            let files = shown.reduce(0) { $0 + $1.files }
-            let size = shown.reduce(Int64(0)) { $0 + (sizes[$1.key] ?? 0) }
-            let parts = ["작품 \(shown.count)개"] + (files > 0 ? ["파일 \(files)개", size.formatted(.byteCount(style: .file))] : [])
+            let files = shown.flatMap { itemFiles[$0.key] ?? [] }
+            let size = files.reduce(Int64(0)) { $0 + $1.size }
+            let durations = files.map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
+            let total = durations.reduce(0, +)
+            let unknown = durations.filter { $0 <= 0 }.count
+            let time = total > 0 ? Self.totalTimeText(total) + (unknown > 0 ? " 이상" : "") : nil
+            let parts = ["작품 \(shown.count)개"] + (files.isEmpty ? [] : ["파일 \(files.count)개"] + [time].compactMap { $0 }
+                + [size.formatted(.byteCount(style: .file))])
             Text(parts.joined(separator: " · "))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
         }
+    }
+
+    /// "3일 4시간 12분" (0 인 단위는 뺀다)
+    static func totalTimeText(_ seconds: Double) -> String {
+        let minutes = Int(seconds / 60)
+        let days = minutes / 1440, hours = minutes % 1440 / 60, rest = minutes % 60
+        let parts = [days > 0 ? "\(days)일" : nil, hours > 0 ? "\(hours)시간" : nil, rest > 0 || minutes == 0 ? "\(rest)분" : nil]
+        return parts.compactMap { $0 }.joined(separator: " ")
     }
 
     /// 지금 보기의 앞(-1)·뒤(1) 보기 (0 이면 없음)
@@ -290,7 +304,7 @@ struct LibraryItemsView: View {
     private func reload() {
         items = LibraryData.items(in: library.id)
         counts = LibraryData.counts(in: library.id)
-        sizes = LibraryData.itemSizes(in: library.id)
+        itemFiles = LibraryData.itemFiles(in: library.id)
     }
 }
 

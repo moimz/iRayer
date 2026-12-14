@@ -149,6 +149,10 @@ enum AppDatabase {
             WHERE type = 'custom' AND kinds LIKE '%"drama"%'
             """,
         ],
+        [
+            // 파일 정보: 길이·해상도·코덱·트랙 (키 "#해시|크기", iCloud 로 동기화, 2026-12-14 사용자)
+            "CREATE TABLE file_info (key TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at REAL NOT NULL)",
+        ],
     ]
 
     private static let librarySchema: [[String]] = [

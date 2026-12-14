@@ -671,10 +671,14 @@ extension LibraryData {
 
     /// 파일 형식 줄: "4K · MKV · HEVC · AAC 5.1 · 4.2 GB · 2시간 1분" (해상도·코덱·재생 시간은 한 번 재생한 파일만)
     /// 바뀜 (2026-11-10, 사용자): 형식(MKV·MP4)은 파일명 확장자로 보이므로 뺀다 — "1080p · HEVC · AC3 5.1* · 5 GB · 1시간 4분"
+    /// 바뀜 (2026-12-14): 파일 정보(FileInfoStore: 훑을 때 읽거나 재생해서 잰 것)로. 재생 전에도 보인다. HDR10·HLG·DV 는 해상도 뒤에
     static func formatLine(_ file: FileEntry) -> String {
-        let state = PlaybackStateStore.shared.state(for: file.hash.map { "#\($0)|\(file.size)" } ?? "")
-        let parts = [state.media?.resolution].compactMap { $0 } + (state.media?.codecs ?? [])
-            + [file.size.fileSizeText] + (state.duration > 0 ? [state.duration.durationText] : [])
+        let key = file.hash.map { "#\($0)|\(file.size)" } ?? ""
+        let info = FileInfoStore.shared.info(for: key)
+        let media = info?.media
+        let duration = info?.duration ?? PlaybackStateStore.shared.state(for: key).duration
+        let parts = [media?.resolution, info?.hdr].compactMap { $0 } + (media?.codecs ?? [])
+            + [file.size.fileSizeText] + (duration > 0 ? [duration.durationText] : [])
         return parts.joined(separator: " · ")
     }
 
