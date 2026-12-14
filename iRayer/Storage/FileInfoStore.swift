@@ -99,7 +99,12 @@ final class FileInfoStore {
     func has(_ key: String) -> Bool { infos[key] != nil }
 
     /// 재생해서 잰 정보가 있는지 (있으면 다시 재지 않는다)
-    func isPlayed(_ key: String) -> Bool { infos[key]?.played == true }
+    /// 바뀜 (2026-12-14): 해상도·코덱까지 있어야 잰 것으로 본다. 예전 재생 상태에서 옮긴 것 중 길이만 있던 것은 played 인데
+    ///   해상도가 없어, 다시 재생해도 채우지 않던 것 (사용자: 재생해도 화질이 안 채워짐)
+    func isPlayed(_ key: String) -> Bool {
+        guard let info = infos[key], info.played else { return false }
+        return (info.width ?? 0) > 0 || info.videoCodec != nil
+    }
 
     var keys: [String] { Array(infos.keys) }
 
