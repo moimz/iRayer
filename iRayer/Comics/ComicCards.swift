@@ -126,7 +126,7 @@ extension VideoFile {
     var readingSubtitle: String {
         let state = PlaybackStateStore.shared.state(for: stateKey)
         guard state.duration > 0, state.position > 0 else { return size.fileSizeText }
-        return state.position >= state.duration ? "다 읽음" : "\(Int(state.position)) / \(Int(state.duration))쪽"
+        return state.position >= state.duration ? "읽음" : "\(Int(state.position)) / \(Int(state.duration))쪽"
     }
 }
 
@@ -138,9 +138,9 @@ struct ReadingRecordMenu: View {
         let state = PlaybackStateStore.shared.state(for: file.stateKey)
         if state.position > 0, state.duration > 0 {
             if state.position < state.duration {
-                Button("다 읽은 것으로 표시", systemImage: "checkmark") { file.markRead() }
+                Button("읽음으로 표시", systemImage: "checkmark") { file.markRead() }
             }
-            Button("읽기 기록 지우기", systemImage: "arrow.counterclockwise") { file.clearPlaybackRecord() }
+            Button("읽기 기록 삭제", systemImage: "arrow.counterclockwise") { file.clearPlaybackRecord() }
         }
     }
 }

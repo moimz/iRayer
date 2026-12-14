@@ -75,9 +75,9 @@ struct CloudGroupSettings: View {
                 Text("iCloud 동기화")
             } footer: {
                 #if os(macOS)
-                Text("이어보기·시청 기록·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기끼리 맞춥니다. 라이브러리의 파일 목록과 작품 정보는 기기마다 에이전트에게 받습니다. 비밀번호와 API 키는 iCloud 키체인으로 넘어갑니다. 화면·자막·플레이어 설정과 이 Mac 의 폴더는 기기마다 따로입니다. 맥은 앱이 앞에 있는 동안 30초마다 확인합니다.")
+                Text("이어보기·시청 기록·파일 정보·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기와 동기화합니다. 라이브러리 파일 목록과 작품 정보는 기기마다 에이전트에서 가져옵니다. 비밀번호와 API 키는 iCloud 키체인으로 동기화됩니다. 화면·자막·플레이어 설정과 이 Mac 의 폴더는 기기별로 저장됩니다. 앱이 앞에 있는 동안 30초마다 동기화합니다.")
                 #else
-                Text("이어보기·시청 기록·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기끼리 맞춥니다. 라이브러리의 파일 목록과 작품 정보는 기기마다 에이전트에게 받습니다. 비밀번호와 API 키는 iCloud 키체인으로 넘어갑니다. 화면·자막·플레이어 설정과 이 기기의 폴더는 기기마다 따로입니다.")
+                Text("이어보기·시청 기록·파일 정보·저장소·라이브러리 설정·에이전트·재생목록·즐겨찾기 인물·폴더 설정·이미지뷰어 설정을 같은 Apple ID 의 기기와 동기화합니다. 라이브러리 파일 목록과 작품 정보는 기기마다 에이전트에서 가져옵니다. 비밀번호와 API 키는 iCloud 키체인으로 동기화됩니다. 화면·자막·플레이어 설정과 이 기기의 폴더는 기기별로 저장됩니다.")
                 #endif
             }
 
@@ -120,31 +120,31 @@ private struct DownloadsSection: View {
                 LabeledContent {
                     Text(summary)
                 } label: {
-                    Label("받은 영상", systemImage: "arrow.down.circle")
+                    Label("다운로드한 영상", systemImage: "arrow.down.circle")
                 }
             }
             #endif
             Button("모든 다운로드 삭제", role: .destructive) { confirming = true }
                 .disabled(downloads.records.isEmpty && downloads.jobs.isEmpty)
-                .confirmationDialog("받은 영상을 모두 지울까요?", isPresented: $confirming, titleVisibility: .visible) {
+                .confirmationDialog("다운로드한 영상을 모두 삭제할까요?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("모두 삭제", role: .destructive) { downloads.removeAll() }
                 } message: {
-                    Text("서버의 원래 파일은 그대로입니다.")
+                    Text("서버의 원본 파일은 유지됩니다.")
                 }
         } header: {
             Text("다운로드")
         } footer: {
             #if os(macOS)
-            Text("받은 영상은 동영상 폴더의 iRayer 폴더에 있습니다. 줄을 누르면 라이브러리 창의 작품 화면으로 가고, 오른쪽 클릭으로 Finder 에서 보거나 그만두거나 지웁니다.")
+            Text("다운로드한 영상은 동영상 › iRayer 폴더에 저장됩니다. 클릭하면 작품 화면으로 이동하고, 우클릭으로 Finder 에서 보기·중지·삭제할 수 있습니다.")
             #else
-            Text("받은 영상은 앱 전용 폴더에 두어 파일 앱·탐색에는 보이지 않고 여기서만 보고 지웁니다. iCloud 백업에도 들어가지 않습니다.")
+            Text("다운로드한 영상은 앱 전용 폴더에 저장되어 파일 앱·탐색에 표시되지 않으며, 여기서 확인하고 삭제할 수 있습니다. iCloud 백업에서도 제외됩니다.")
             #endif
         }
     }
 
     private var summary: String {
         var parts: [String] = []
-        if !downloads.jobs.isEmpty { parts.append("받는 중 \(downloads.jobs.count)개") }
+        if !downloads.jobs.isEmpty { parts.append("다운로드 중 \(downloads.jobs.count)개") }
         parts.append(downloads.records.isEmpty ? "없음" : "\(downloads.records.count)개 · \(downloads.totalSize.fileSizeText)")
         return parts.joined(separator: " · ")
     }
@@ -168,16 +168,16 @@ private struct DownloadsListContent: View {
 
     var body: some View {
         if downloads.jobs.isEmpty && downloads.records.isEmpty {
-            Text("받은 영상이 없습니다. 라이브러리 작품 화면의 다운로드 단추로 받습니다.")
+            Text("다운로드한 영상이 없습니다. 라이브러리 작품 화면의 다운로드 버튼으로 다운로드할 수 있습니다.")
                 .foregroundStyle(.secondary)
         }
         ForEach(downloads.jobs) { job in
             JobRow(job: job)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button("그만두기", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
+                    Button("중지", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
                 }
                 .contextMenu {
-                    Button("그만두기", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
+                    Button("중지", systemImage: "xmark", role: .destructive) { downloads.cancel(job.video) }
                 }
         }
         ForEach(downloads.records.values.sorted { $0.addedAt > $1.addedAt }) { record in
@@ -214,7 +214,7 @@ private struct DownloadsListContent: View {
                     Text("\(job.done.fileSizeText) / \(job.video.size.fileSizeText)")
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 } else {
-                    Text("기다리는 중 · \(job.video.size.fileSizeText)").font(.caption).foregroundStyle(.secondary)
+                    Text("대기 중 · \(job.video.size.fileSizeText)").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 2)
@@ -278,16 +278,16 @@ private struct SyncCleanupButton: View {
         Button("데이터 정리…") {
             do {
                 let found = try SyncCleanup.plan()
-                if found.isEmpty { message = "라이브러리에서 지워진 영상의 기록이 없습니다." } else { plan = found }
+                if found.isEmpty { message = "라이브러리에서 삭제된 영상의 기록이 없습니다." } else { plan = found }
             } catch {
                 message = error.localizedDescription
             }
         }
-        .confirmationDialog("라이브러리에 없는 영상의 기록을 지울까요?", isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } }),
+        .confirmationDialog("라이브러리에 없는 영상의 기록을 삭제할까요?", isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } }),
                             titleVisibility: .visible, presenting: plan) { plan in
-            Button("지우기", role: .destructive) { SyncCleanup.apply(plan) }
+            Button("삭제", role: .destructive) { SyncCleanup.apply(plan) }
         } message: { plan in
-            Text("\(plan.summary)\n재생 위치·다 본 표시·자막/오디오 싱크·화질 정보와 이어보기·재생목록에서 빠집니다. 다른 기기에서도 지워집니다. 폴더에서 본 영상과 받아 둔 영상은 그대로입니다.")
+            Text("\(plan.summary)\n재생 위치·시청 표시·싱크·파일 정보가 삭제되고 이어보기·재생목록에서 제거됩니다. 다른 기기에서도 삭제됩니다. 폴더에서 본 영상과 다운로드한 영상은 유지됩니다.")
         }
         .alert("데이터 정리", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("확인", role: .cancel) {}

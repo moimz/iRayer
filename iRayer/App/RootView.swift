@@ -209,11 +209,11 @@ private struct AirPlayAccessory: ViewModifier {
 
     func body(content: Content) -> some View {
         accessory(content)
-            .alert("TV 에서 이 영상으로 바꿀까요?", isPresented: Binding(
+            .alert("TV 에서 이 영상으로 변경할까요?", isPresented: Binding(
                 get: { host.pendingPlay != nil },
                 set: { if !$0 { host.pendingPlay = nil } }
             )) {
-                Button("바꾸기") { host.confirmPendingPlay() }
+                Button("변경") { host.confirmPendingPlay() }
                 Button("취소", role: .cancel) { host.pendingPlay = nil }
             } message: {
                 Text("‘\(host.airPlay?.title ?? "")’ 대신 ‘\(host.pendingPlay?.file.title ?? "")’을(를) TV 로 보냅니다.")

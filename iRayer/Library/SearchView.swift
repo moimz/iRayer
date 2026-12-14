@@ -93,7 +93,7 @@ struct SearchView: View {
                 Group {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     ContentUnavailableView("검색", systemImage: "magnifyingglass",
-                                           description: Text("작품 제목·인물·파일명으로 찾습니다. 초성(ㅂㅈ)으로도 찾을 수 있습니다."))
+                                           description: Text("작품 제목·인물·파일명으로 검색합니다. 초성(ㅂㅈ)으로도 검색할 수 있습니다."))
                 } else if tmdbQuery != nil {
                     EmptyView()
                 } else if searching && noResults {
@@ -105,7 +105,7 @@ struct SearchView: View {
                         Text("보관함에서 찾지 못했습니다.")
                     } actions: {
                         if canSearchTMDB {
-                            Button("다른 곳에서 찾기", systemImage: "globe") {
+                            Button("다른 곳에서 검색", systemImage: "globe") {
                                 Task { await searchTMDB() }
                             }
                             .buttonStyle(.glassProminent)
@@ -201,10 +201,10 @@ struct SearchView: View {
                 Button {
                     Task { await searchTMDB() }
                 } label: {
-                    Label("‘\(trimmedQuery)’ 다른 곳에서 찾기", systemImage: "globe")
+                    Label("‘\(trimmedQuery)’ 다른 곳에서 검색", systemImage: "globe")
                 }
             } footer: {
-                Text("TMDB 에서 찾아 볼 수 있는 곳(JustWatch 제공)을 보여줍니다.")
+                Text("TMDB 에서 검색해 볼 수 있는 곳(JustWatch 제공)을 표시합니다.")
             }
         }
     }
@@ -270,7 +270,7 @@ struct SearchView: View {
                 Button {
                     Task { await searchTMDB() }
                 } label: {
-                    Label("‘\(trimmedQuery)’ 다른 곳에서 찾기", systemImage: "globe")
+                    Label("‘\(trimmedQuery)’ 다른 곳에서 검색", systemImage: "globe")
                 }
                 .buttonStyle(.bordered)
                 .padding(.horizontal)
@@ -314,9 +314,9 @@ struct SearchView: View {
                 }
             }
         } header: {
-            Text("‘\(tmdbQuery ?? "")’ 다른 곳에서 찾기")
+            Text("‘\(tmdbQuery ?? "")’ 다른 곳에서 검색")
         } footer: {
-            Text("TMDB 검색 결과입니다. 누르면 볼 수 있는 곳(JustWatch 제공)을 보여줍니다.")
+            Text("TMDB 검색 결과입니다. 선택하면 볼 수 있는 곳(JustWatch 제공)을 표시합니다.")
         }
     }
 

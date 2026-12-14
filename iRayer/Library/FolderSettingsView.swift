@@ -130,7 +130,7 @@ struct FolderSettingsView: View {
                 TextField("이름", text: $name, prompt: Text(defaultName))
                 LabeledContent("경로") { pathText }
             } footer: {
-                Text("사이드바·바로가기에 이 이름으로 보입니다.")
+                Text("사이드바·바로가기에 이 이름으로 표시됩니다.")
             }
             Section("아이콘") {
                 IconPicker(selection: $icon, defaultSymbol: "folder")
@@ -143,18 +143,18 @@ struct FolderSettingsView: View {
         } header: {
             Text("보기")
         } footer: {
-            Text("자동은 폴더마다 압축 파일이 영상보다 많으면 포스터로 보여줍니다. 하위 폴더도 모두 이 보기를 따릅니다.")
+            Text("자동은 압축 파일이 영상보다 많은 폴더를 포스터로 표시합니다. 하위 폴더에도 적용됩니다.")
         }
 
         Section {
             Toggle(isOn: flag(\.showsOnHome)) {
-                Label("홈에 표시", systemImage: "house")
+                Label("홈에 영상 표시", systemImage: "house")
             }
             Toggle(isOn: flag(\.showsInSearch)) {
                 Label("검색에 표시", systemImage: "magnifyingglass")
             }
         } footer: {
-            Text("하위 폴더도 모두 따릅니다. 홈·검색에 표시를 켜면 이 폴더를 훑어 둡니다.")
+            Text("하위 폴더에도 적용됩니다. 홈·검색에 표시를 켜면 이 폴더를 미리 훑어 둡니다.")
         }
 
         Section {

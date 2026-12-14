@@ -60,7 +60,7 @@ struct ServerEditView: View {
                         .focused($focus, equals: .username)
                         .submitLabel(.next)
                         .onSubmit { focus = .password }
-                    SecureField(isNew ? "비밀번호" : "비밀번호 (바꿀 때만 입력)", text: $password)
+                    SecureField(isNew ? "비밀번호" : "비밀번호 (변경 시에만 입력)", text: $password)
                         .textContentType(.oneTimeCode)
                         .focused($focus, equals: .password)
                         .submitLabel(.done)
@@ -86,7 +86,7 @@ struct ServerEditView: View {
     private var addressFooter: String {
         server.kind == .webdav
             ? "http:// 또는 https:// 로 시작하는 WebDAV 주소입니다. 포트와 시작 폴더 경로를 포함할 수 있습니다."
-            : "NAS 주소와 공유 폴더 이름입니다. 공유 폴더를 빼면 공유 폴더 목록부터 보여줍니다."
+            : "NAS 주소와 공유 폴더 이름입니다. 공유 폴더를 생략하면 공유 폴더 목록을 표시합니다."
     }
 
     /// 저장 전에 실제로 접속해 본다 (WebDAV). 실패하면 이유를 보여주고 저장하지 않는다.

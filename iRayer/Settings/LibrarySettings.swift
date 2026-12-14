@@ -32,12 +32,12 @@ struct LibrarySection: View {
                     Button("취소", role: .cancel) {}
                     Button("삭제", role: .destructive) { libraries.remove(library) }
                 } message: { _ in
-                    Text("받아 둔 작품 정보만 지웁니다. 저장소 안의 영상은 그대로입니다.")
+                    Text("가져온 작품 정보만 삭제합니다. 저장소 안의 영상은 유지됩니다.")
                 }
         } header: {
             Text("라이브러리")
         } footer: {
-            Text("저장소의 폴더 하나를 영화·드라마 같은 종류로 정하면, 에이전트에게 작품을 물어보고 포스터로 보여줍니다. 다시 훑기는 라이브러리 설정에서 합니다.")
+            Text("저장소의 폴더를 영화·드라마 등으로 지정하면 에이전트가 작품 정보를 가져와 포스터로 표시합니다. 다시 훑기는 라이브러리 설정에서 할 수 있습니다.")
         }
     }
 }
@@ -110,12 +110,12 @@ struct FolderSection: View {
                     Button("취소", role: .cancel) {}
                     Button("삭제", role: .destructive) { remove(removal) }
                 } message: { _ in
-                    Text("폴더 안의 영상은 지워지지 않습니다.")
+                    Text("폴더 안의 영상은 삭제되지 않습니다.")
                 }
         } header: {
             Text("폴더")
         } footer: {
-            Text("폴더는 매칭하지 않고 안의 파일을 그대로 보여줍니다. 폴더 설정은 그 하위 폴더에도 모두 적용됩니다. 삭제해도 폴더 안의 영상은 지워지지 않습니다.")
+            Text("폴더는 매칭 없이 파일을 그대로 표시합니다. 폴더 설정은 하위 폴더에도 적용됩니다. 삭제해도 폴더 안의 영상은 삭제되지 않습니다.")
         }
     }
 

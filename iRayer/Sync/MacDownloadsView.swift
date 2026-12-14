@@ -9,8 +9,8 @@ struct MacDownloadsView: View {
     var body: some View {
         Group {
             if downloads.entries.isEmpty {
-                ContentUnavailableView("받는 영상 없음", systemImage: "arrow.down.circle",
-                                       description: Text("맥의 웹 탐색에서 받는 영상이 여기에 나타납니다."))
+                ContentUnavailableView("다운로드 중인 영상 없음", systemImage: "arrow.down.circle",
+                                       description: Text("맥 웹 탐색에서 다운로드하는 영상이 여기에 표시됩니다."))
             } else {
                 List {
                     ForEach(downloads.groups, id: \.mac) { group in
@@ -26,7 +26,7 @@ struct MacDownloadsView: View {
         .navigationTitle("다운로드")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("끝난 항목 지우기", systemImage: "trash") { downloads.clearFinished() }
+                Button("완료된 항목 삭제", systemImage: "trash") { downloads.clearFinished() }
                     .disabled(!downloads.hasFinished)
             }
         }
@@ -97,6 +97,6 @@ private struct CoverageBar: View {
                              with: .color(.accentColor))
             }
         }
-        .accessibilityLabel("받은 구간")
+        .accessibilityLabel("다운로드한 구간")
     }
 }

@@ -147,7 +147,7 @@ enum TMDBError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noKey: "설정 > TMDB 에서 키를 넣어 주세요."
+        case .noKey: "설정 › TMDB 에서 키를 입력하세요."
         case .server(let message): message
         }
     }

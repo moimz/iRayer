@@ -75,7 +75,7 @@ final class LibraryScanner {
     func scan(_ library: LibraryRecord, retryUnmatched: Bool = false) {
         guard tasks[library.id] == nil else { return }
         errors[library.id] = nil
-        running[library.id] = Progress(phase: "폴더를 읽는 중")
+        running[library.id] = Progress(phase: "폴더 읽는 중")
         tasks[library.id] = Task {
             do {
                 try await run(library, retryUnmatched: retryUnmatched)
@@ -101,14 +101,14 @@ final class LibraryScanner {
     func refreshAllMetadata(_ library: LibraryRecord) {
         guard tasks[library.id] == nil else { return }
         errors[library.id] = nil
-        running[library.id] = Progress(phase: "메타데이터 새로 고치는 중")
+        running[library.id] = Progress(phase: "메타데이터 새로고침 중")
         tasks[library.id] = Task {
             let keys = ((try? AppDatabase.library.query(
                 """
                 SELECT item_key FROM files WHERE library_id = ? AND item_key IS NOT NULL
                 UNION SELECT item_key FROM purchases WHERE library_id = ? AND item_key IS NOT NULL
                 """, [.text(library.id), .text(library.id)])) ?? []).compactMap { $0.string("item_key") }
-            running[library.id] = Progress(phase: "메타데이터 새로 고치는 중", done: 0, total: keys.count)
+            running[library.id] = Progress(phase: "메타데이터 새로고침 중", done: 0, total: keys.count)
             do {
                 try await withThrowingTaskGroup(of: Void.self) { group in
                     var iterator = keys.makeIterator()
@@ -177,7 +177,7 @@ final class LibraryScanner {
         var found: [Found] = []
         for folder in library.folders {
             try await walk(folder.rootURL, root: folder.rootURL, folder: folder, into: &found) { count in
-                self.running[library.id]?.phase = "폴더를 읽는 중 (\(count)개)"
+                self.running[library.id]?.phase = "폴더 읽는 중 (\(count)개)"
             }
         }
 
@@ -236,7 +236,7 @@ final class LibraryScanner {
             let changed = old.size != file.size || abs(old.modifiedAt - file.modifiedAt.timeIntervalSince1970) > 1
             return changed || statuses.contains(old.status)
         }
-        running[library.id] = Progress(phase: "매칭하는 중", done: 0, total: pending.count)
+        running[library.id] = Progress(phase: "매칭 중", done: 0, total: pending.count)
 
         // 4. 해시 → 에이전트 (동시에 몇 개씩)
         let agents = library.agents.compactMap { entry in AgentStore.shared.agent(entry.agentID).map { ($0, entry.kind) } }
@@ -360,7 +360,7 @@ final class LibraryScanner {
         // 못 찾은 구입작은 훑을 때마다 다시 찾는다 (몇 편 안 되고 검색만 하면 된다)
         let pending = movies.filter { known[$0.storeID] != "matched" }
         guard !pending.isEmpty else { return }
-        running[library.id] = Progress(phase: "Apple TV 구입작 매칭하는 중", done: 0, total: pending.count)
+        running[library.id] = Progress(phase: "Apple TV 구입작 매칭 중", done: 0, total: pending.count)
         try await withThrowingTaskGroup(of: Void.self) { group in
             var iterator = pending.makeIterator()
             func next() -> Bool {

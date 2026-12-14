@@ -212,8 +212,8 @@ enum LibraryOrganizer {
         case noFolder
         var errorDescription: String? {
             switch self {
-            case .exists: "옮길 위치에 이미 파일이 있습니다."
-            case .noFolder: "라이브러리에서 빠진 폴더의 파일입니다. 다시 훑어 주세요."
+            case .exists: "이동할 위치에 이미 파일이 있습니다."
+            case .noFolder: "라이브러리에서 제거된 폴더의 파일입니다. 다시 훑어 주세요."
             }
         }
     }

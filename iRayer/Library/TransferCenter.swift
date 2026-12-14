@@ -170,7 +170,7 @@ final class TransferCenter {
 
     /// 압축 풀기: 압축 파일 이름으로 폴더를 만들어 그 안에 푼다 (같은 이름이 있으면 "이름 (2)")
     func extract(_ file: FileItem, archive: any ComicArchive, password: String?, deleteOriginal: Bool) {
-        let task = TransferTask(title: "'\(file.name)' 압축 풀기", systemImage: "archivebox")
+        let task = TransferTask(title: "'\(file.name)' 압축 해제", systemImage: "archivebox")
         let entries = archive.entries.filter { !$0.isJunk }
         task.total = entries.reduce(0) { $0 + $1.size }
         let rar = archive as? RarArchive
@@ -180,10 +180,10 @@ final class TransferCenter {
         enqueue(task) {
             defer { rar?.removeUnpacked() }
             if let rar {
-                task.current = "압축 푸는 중"
+                task.current = "압축 해제 중"
                 try await rar.unpackAll(password: password) { bytes in
                     Task { @MainActor in
-                        if task.current == "압축 푸는 중", bytes > task.done { task.done = bytes }
+                        if task.current == "압축 해제 중", bytes > task.done { task.done = bytes }
                     }
                 }
                 task.done = task.total / 2
@@ -232,7 +232,7 @@ final class TransferCenter {
                 }
             }
             if deleteOriginal { try await FileOperations.remove(file) }
-            task.summary = "'\(folder.name)' 폴더에 풀었습니다." + (deleteOriginal ? " 원본은 지웠습니다." : "")
+            task.summary = "'\(folder.name)' 폴더에 압축을 해제했습니다." + (deleteOriginal ? " 원본은 지웠습니다." : "")
         }
     }
 
@@ -456,7 +456,7 @@ struct TransferListView: View {
         .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .trailingBar) {
-                Button("끝난 작업 지우기", systemImage: "eraser") { center.clearFinished() }
+                Button("완료된 작업 삭제", systemImage: "eraser") { center.clearFinished() }
                     .disabled(!center.tasks.contains { !$0.isRunning })
             }
             if showsCloseButton {
@@ -492,7 +492,7 @@ private struct TransferRow: View {
                     } else {
                         ProgressView().progressViewStyle(.linear)
                     }
-                    Text(task.current.isEmpty ? "기다리는 중" : "\(task.fraction.map { "\(Int($0 * 100))% · " } ?? "")\(task.current)")
+                    Text(task.current.isEmpty ? "대기 중" : "\(task.fraction.map { "\(Int($0 * 100))% · " } ?? "")\(task.current)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -543,7 +543,7 @@ struct TransferBanner: View {
                 } else {
                     Image(systemName: center.bannerHasFailure ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                         .foregroundStyle(center.bannerHasFailure ? Color.orange : Color.green)
-                    Text(center.bannerHasFailure ? "작업을 끝내지 못했습니다" : "작업 완료")
+                    Text(center.bannerHasFailure ? "작업을 완료하지 못했습니다" : "작업 완료")
                         .font(.footnote.weight(.semibold))
                 }
             }

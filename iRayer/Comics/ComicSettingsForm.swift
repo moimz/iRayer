@@ -7,7 +7,7 @@ struct ComicSettingsForm: View {
     let settings: ComicSettings
     let set: (WritableKeyPath<ComicSettings, Bool>, Bool) -> Void
     /// 가로로 넓은 화면에서 펼쳐 보이는 것에 대한 안내 (아이폰·아이패드: 가로 화면, 맥: 넓은 창)
-    var spreadNote = "가로 화면에서는 두 쪽을 펼쳐 보여줍니다."
+    var spreadNote = "가로 화면에서는 두 쪽을 펼쳐 표시합니다."
     @Bindable private var app = AppSettings.shared
 
     var body: some View {
@@ -22,7 +22,7 @@ struct ComicSettingsForm: View {
                 }
                 if settings.split {
                     Toggle(isOn: Binding(get: { settings.swapHalves }, set: { set(\.swapHalves, $0) })) {
-                        Label("반쪽 순서 바꾸기", systemImage: "arrow.left.arrow.right")
+                        Label("반쪽 순서 변경", systemImage: "arrow.left.arrow.right")
                     }
                 }
             } header: {
@@ -55,9 +55,9 @@ struct ComicSettingsForm: View {
     /// 자동 넘김 안내 (맥은 누르고 있기 대신 조작이 보이는 동안 멈춘다)
     private static var autoNote: String {
         #if os(macOS)
-        "아래 막대의 ▶ 로 켜고 끕니다. 조작이 보이는 동안은 멈추고, 직접 넘기면 다시 셉니다."
+        "하단 막대의 ▶ 로 켜고 끕니다. 조작 중에는 일시 정지되고, 직접 넘기면 다시 시작합니다."
         #else
-        "아래 막대의 ▶ 로 켜고 끕니다. 화면을 누르고 있는 동안은 멈추고, 직접 넘기면 다시 셉니다."
+        "하단 막대의 ▶ 로 켜고 끕니다. 화면을 누르는 동안 일시 정지되고, 직접 넘기면 다시 시작합니다."
         #endif
     }
 }

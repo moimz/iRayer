@@ -16,10 +16,10 @@ struct AdBlockSettings: View {
             #if os(macOS)
             // 바뀜 (2026-11-12, 사용자): 팝업 가짜 창·스크립트 이동 묻기 (지금은 맥만)
             Section {
-                Toggle("팝업 막기 (가짜 창 돌려주기)", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
-                Toggle("누르지 않은 이동은 묻기", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
+                Toggle("팝업 차단 (가짜 창 반환)", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
+                Toggle("클릭 없는 이동 확인", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
             } footer: {
-                Text("스크립트가 연 팝업은 열지 않고 페이지에는 열린 것처럼 알려 줍니다. 누르지 않았는데 다른 곳으로 가려 하면 묻습니다 (폰에서 원격으로 연 탭은 묻지 않음). 예외(@@) 사이트는 둘 다 하지 않습니다. 다음에 여는 페이지부터.")
+                Text("스크립트 팝업은 열지 않고 열린 것처럼 처리합니다. 클릭 없이 다른 페이지로 이동하려 하면 확인합니다 (폰에서 원격으로 연 탭 제외). 예외(@@) 사이트는 적용하지 않습니다. 다음에 여는 페이지부터 적용됩니다.")
             }
             #endif
             Section {

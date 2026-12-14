@@ -68,7 +68,7 @@ struct LibraryItemView: View {
                     Task { await refreshMetadata() }
                 } label: {
                     Label {
-                        Text("메타데이터 새로 고침")
+                        Text("메타데이터 새로고침")
                     } icon: {
                         // 바뀜 (2026-11-08, 사용자): 도는 동안은 그림을 로딩 그림(progress.indicator)으로 바꿔 돌린다 (같은 그림 칸이라 묶음이 안 흔들림)
                         // 바뀜 (2026-11-08): 통째로 돌리면 크고 어색하고, 끝나면 화살표가 남은 회전을 마저 돌았다 (사용자) →
@@ -80,10 +80,10 @@ struct LibraryItemView: View {
                             .scaleEffect(refreshing ? 0.85 : 1)
                     }
                 }
-                .help(refreshing ? "새로 고치는 중" : "에이전트에게 이 작품의 정보를 다시 받습니다")
+                .help(refreshing ? "새로고침 중" : "에이전트에서 작품 정보를 다시 가져옵니다")
                 .disabled(detail == nil)
                 // 매칭 고치기: 찾지 못한 파일 직접 찾기와 같은 화면으로 이 작품의 파일을 (사용자 2026-11-07)
-                Button("메타데이터 찾기", systemImage: "magnifyingglass") { rematching = true }
+                Button("메타데이터 검색", systemImage: "magnifyingglass") { rematching = true }
                     .help("다른 작품으로 다시 매칭합니다")
                     .disabled(detail == nil || files.isEmpty)
                 AddToPlaylistMenu(items: playlistItems(files)) { newPlaylistItems = $0 }
@@ -279,7 +279,7 @@ struct LibraryItemView: View {
     private func episodeSearchField(_ shown: [LibraryData.FileEntry]) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.callout)
-            TextField("회차 찾기", text: $episodeQuery)
+            TextField("회차 검색", text: $episodeQuery)
                 .textFieldStyle(.plain)
                 #if os(iOS)
                 .submitLabel(.search)
@@ -292,7 +292,7 @@ struct LibraryItemView: View {
                     jumpToEpisode(shown)
                 }
             if !episodeQuery.isEmpty {
-                Button("지우기", systemImage: "xmark.circle.fill") { episodeQuery = "" }
+                Button("삭제", systemImage: "xmark.circle.fill") { episodeQuery = "" }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
@@ -396,9 +396,9 @@ struct LibraryItemView: View {
         .contextMenu {
             Button("처음부터", systemImage: "arrow.counterclockwise") { play(file, resume: false) }
             if watched(file) {
-                Button("다 본 표시 지우기", systemImage: "arrow.uturn.backward") { videoFile(file).clearPlaybackRecord() }
+                Button("시청 완료 표시 해제", systemImage: "arrow.uturn.backward") { videoFile(file).clearPlaybackRecord() }
             } else {
-                Button("다 본 것으로 표시", systemImage: "checkmark") { markWatched(file) }
+                Button("시청 완료로 표시", systemImage: "checkmark") { markWatched(file) }
             }
             AddToPlaylistMenu(items: playlistItems([file])) { newPlaylistItems = $0 }
         }

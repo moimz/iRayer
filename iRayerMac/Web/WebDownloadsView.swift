@@ -45,8 +45,8 @@ struct WebDownloadsView: View {
                     MacPageTitle("다운로드", inset: false)
                         .padding(.horizontal, 20)
                         .padding(.top, 12)
-                    ContentUnavailableView("받은 영상 없음", systemImage: "arrow.down.circle",
-                                           description: Text("웹 탐색에서 찾은 영상을 받으면 여기에 나타납니다."))
+                    ContentUnavailableView("다운로드한 영상 없음", systemImage: "arrow.down.circle",
+                                           description: Text("웹 탐색에서 찾은 영상을 다운로드하면 여기에 표시됩니다."))
                         // 바뀜 (2026-12-07, 사용자: 제목이 안내 바로 위에 달라붙음): 안내가 제 크기만 차지해 VStack 째 가운데로 와서
                         // 제목도 화면 가운데 쪽에 떴다. 안내가 남은 자리를 다 채우게 해 제목을 맨 위 왼쪽으로
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,9 +80,9 @@ struct WebDownloadsView: View {
             ToolbarSpacer(.flexible)
             ToolbarItem(placement: .primaryAction) {
                 // 바뀜 (2026-11-08, 사용자): 이 화면의 단추가 이것 하나라 ⓧ 대신 휴지통 그림 (목록에서만 지우고 파일은 그대로)
-                Button("끝난 항목 지우기", systemImage: "trash") { downloads.clearFinished() }
+                Button("완료된 항목 삭제", systemImage: "trash") { downloads.clearFinished() }
                     .disabled(!downloads.items.contains { !$0.isActive } && !status.extras.values.contains { !$0.active })
-                    .help("받는 중이 아닌 항목을 목록에서 지웁니다 (파일은 그대로)")
+                    .help("다운로드 중이 아닌 항목을 목록에서 삭제합니다 (파일은 유지)")
             }
         }
     }
@@ -118,9 +118,9 @@ private struct DownloadRow: View {
         .contextMenu {
             Button("Finder 에서 보기") { downloads.reveal(item) }
             if !item.isActive && item.state != .done {
-                Button("이어받기") { downloads.resume(item) }
+                Button("이어서 다운로드") { downloads.resume(item) }
                 Divider()
-                Button("받다 만 파일 지우기", role: .destructive) { downloads.discard(item) }
+                Button("미완료 파일 삭제", role: .destructive) { downloads.discard(item) }
             }
         }
     }
@@ -138,26 +138,26 @@ struct WebDownloadButton: View {
                 switch item.state {
                 case .running, .retrying:
                     Button("중지", systemImage: "stop.circle") { downloads.stop(item) }
-                        .help("멈춥니다. 받던 곳은 남겨 두고 나중에 이어 받을 수 있습니다.")
+                        .help("중지합니다. 다운로드한 부분은 남겨 두어 나중에 이어서 다운로드할 수 있습니다.")
                 case .stopped, .failed:
-                    Button("이어받기", systemImage: "arrow.clockwise.circle") { downloads.resume(item) }
-                        .help("받던 곳부터 이어 받습니다")
+                    Button("이어서 다운로드", systemImage: "arrow.clockwise.circle") { downloads.resume(item) }
+                        .help("중단된 위치부터 이어서 다운로드합니다")
                 case .done:
                     Button("Finder 에서 보기", systemImage: "magnifyingglass.circle") { downloads.reveal(item) }
-                        .help("받은 파일을 Finder 에서 보기")
+                        .help("다운로드한 파일을 Finder 에서 보기")
                 }
             } else if media.capturesOnly {
                 // 표준대로 못 받는 영상: 누르면 재생하며 받기 (새로고침 후 재생되는 그대로)
                 // 바뀜 (2026-11-08): 지금 탭의 재생하며 받기 (감지 목록은 지금 탭 것)
-                Button("재생하며 받기", systemImage: "record.circle") { WebTabs.shared.current.capture.start() }
+                Button("재생하며 다운로드", systemImage: "record.circle") { WebTabs.shared.current.capture.start() }
                     .disabled(WebTabs.shared.current.capture.isOn)
-                    .help(media.kind == .mse ? "받기 단추로 받을 수 없는 플레이어입니다. 누르면 지금 자리부터 재생되는 그대로 받습니다."
-                          : media.kind == .dash ? "DASH 영상은 재생하며 받습니다. 누르면 지금 자리부터 재생되는 그대로 받습니다."
-                          : "표준이 아닌 방식의 영상입니다. 누르면 지금 자리부터 재생되는 그대로 받습니다.")
+                    .help(media.kind == .mse ? "다운로드 버튼으로 받을 수 없는 플레이어입니다. 누르면 현재 위치부터 재생하며 다운로드합니다."
+                          : media.kind == .dash ? "DASH 영상은 재생하며 다운로드합니다. 누르면 현재 위치부터 다운로드합니다."
+                          : "표준이 아닌 방식의 영상입니다. 누르면 현재 위치부터 재생하며 다운로드합니다.")
             } else {
-                Button("받기", systemImage: "arrow.down.circle") { downloads.start(media) }
+                Button("다운로드", systemImage: "arrow.down.circle") { downloads.start(media) }
                     .disabled(!media.isDownloadable)
-                    .help(media.isDownloadable ? "받기" : media.unsupported.map { "\($0) 영상은 받을 수 없습니다" } ?? "\(media.kind.rawValue) 받기는 아직 준비 중입니다")
+                    .help(media.isDownloadable ? "다운로드" : media.unsupported.map { "\($0) 영상은 다운로드할 수 없습니다" } ?? "\(media.kind.rawValue) 다운로드는 아직 준비 중입니다")
             }
         }
         .labelStyle(.iconOnly)
@@ -203,7 +203,7 @@ struct WebDownloadProgress: View {
         case .running:
             if let note = item.note { return "\(amount) · \(note)" }
             return item.speed > 0 ? "\(amount) · \(size(Int64(item.speed)))/s" : amount
-        case .retrying(let attempt): return "\(amount) · 연결이 끊겨 다시 시도하는 중 (\(attempt)/4)"
+        case .retrying(let attempt): return "\(amount) · 연결 끊김, 재시도 중 (\(attempt)/4)"
         case .stopped: return "\(amount) · 멈춤"
         case .failed(let message): return "\(amount) · \(message)"
         case .done: return "완료 · \(size(item.received))"
@@ -223,12 +223,12 @@ private struct CaptureDownloadRow: View {
                 // 바뀜 (2026-11-10, 사용자): iCloud 줄(MacDownloadRow)과 그림 자리 폭을 같게
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 4) {
-                Text(capture.title.isEmpty ? "재생하며 받기" : capture.title)
+                Text(capture.title.isEmpty ? "재생하며 다운로드" : capture.title)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 switch capture.state {
                 case .waiting:
-                    status("페이지에서 영상을 재생하면 받기 시작합니다")
+                    status("페이지에서 영상을 재생하면 다운로드를 시작합니다")
                 case .capturing:
                     if let duration = capture.playback?.duration {
                         CoverageBar(received: Self.received(gaps: capture.gaps, duration: duration), duration: duration)
@@ -241,7 +241,7 @@ private struct CaptureDownloadRow: View {
                     }
                 case .saving:
                     ProgressView().progressViewStyle(.linear).controlSize(.small)
-                    status("영상 묶는 중")
+                    status("영상 합치는 중")
                 case .saved(let files):
                     // 바뀜 (2026-11-09, 사용자): 빈 구간을 남기고 저장했으면 "완료 (빈 구간 4개)"
                     let holes = capture.savedHoles.isEmpty ? "" : " (빈 구간 \(capture.savedHoles.count)개)"
@@ -273,10 +273,10 @@ private struct CaptureDownloadRow: View {
         switch capture.state {
         case .waiting, .capturing:
             Button("여기까지 저장", systemImage: "stop.circle") { capture.stop(save: true) }
-                .help("받은 데까지 저장합니다 (끝까지 재생하면 저절로 저장됩니다)")
+                .help("다운로드한 부분까지 저장합니다 (끝까지 재생하면 자동 저장)")
         case .saved(let files):
             Button("Finder 에서 보기", systemImage: "magnifyingglass.circle") { NSWorkspace.shared.activateFileViewerSelecting(files) }
-                .help("받은 파일을 Finder 에서 보기")
+                .help("다운로드한 파일을 Finder 에서 보기")
         default:
             EmptyView()
         }
@@ -338,6 +338,6 @@ private struct CoverageBar: View {
                              with: .color(fill))
             }
         }
-        .accessibilityLabel("받은 구간")
+        .accessibilityLabel("다운로드한 구간")
     }
 }

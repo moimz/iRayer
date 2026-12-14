@@ -309,7 +309,7 @@ private struct BrowsePage<Content: View>: View {
             }
             .navigationTitle(title)
             // [정렬] [찾기] (둘러보기 탭에 끼우면 탭이 단다)
-            .pageSearchable($query, prompt: prompt ?? "\(title)에서 찾기") {
+            .pageSearchable($query, prompt: prompt ?? "\(title)에서 검색") {
                 ToolbarItem(placement: .primaryAction) { BrowseSortMenu(page: sortPage) }
             }
         }
@@ -330,7 +330,7 @@ struct GenresView: View {
         let shown = sort.sorted(genres.filter { KoreanIndex.filter(query, $0.name) }, name: \.name, added: \.added)
         BrowsePage(title: "장르", sortPage: "genres", query: $query, empty: loaded && genres.isEmpty ? .init(
             title: "장르가 없습니다", systemImage: "books.vertical",
-            description: "라이브러리에서 작품을 찾으면 장르별로 모아 보여줍니다.") : nil, noResults: !genres.isEmpty && shown.isEmpty) {
+            description: "라이브러리 작품을 장르별로 모아 표시합니다.") : nil, noResults: !genres.isEmpty && shown.isEmpty) {
             LazyVGrid(columns: posterColumns(sizeClass), alignment: .leading, spacing: 22) {
                 ForEach(shown) { genre in
                     NavigationLink(value: ItemListRoute(source: .genre(genre.name), title: genre.name)) {
@@ -360,7 +360,7 @@ struct CollectionsBrowseView: View {
         let shown = sort.sorted(collections.filter { KoreanIndex.filter(query, $0.name) }, name: \.name, added: \.added)
         BrowsePage(title: "컬렉션", sortPage: "collections", query: $query, empty: loaded && collections.isEmpty ? .init(
             title: "컬렉션이 없습니다", systemImage: "square.stack.3d.up",
-            description: "라이브러리의 영화가 시리즈(컬렉션)에 들면 여기에 모아 보여줍니다.") : nil, noResults: !collections.isEmpty && shown.isEmpty) {
+            description: "시리즈(컬렉션)에 속한 영화를 모아 표시합니다.") : nil, noResults: !collections.isEmpty && shown.isEmpty) {
             LazyVGrid(columns: posterColumns(sizeClass), alignment: .leading, spacing: 22) {
                 ForEach(shown) { collection in
                     NavigationLink(value: ItemListRoute(source: .collection(collection.id), title: collection.name)) {
@@ -397,7 +397,7 @@ struct ItemListView: View {
             if !items.isEmpty && shown.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .navigationTitle(route.title)
-        .pageSearchable($query, prompt: "\(route.title)에서 찾기")
+        .pageSearchable($query, prompt: "\(route.title)에서 검색")
         .task {
             switch route.source {
             case .genre(let name): items = LibraryData.items(genre: name)
@@ -435,9 +435,9 @@ struct PeopleView: View {
 
     var body: some View {
         let shown = shown
-        BrowsePage(title: "인물", sortPage: "people", query: $query, prompt: "모든 인물에서 찾기", empty: favorites.visiblePeople.isEmpty && query.isEmpty ? .init(
+        BrowsePage(title: "인물", sortPage: "people", query: $query, prompt: "모든 인물에서 검색", empty: favorites.visiblePeople.isEmpty && query.isEmpty ? .init(
             title: "즐겨찾기한 인물이 없습니다", systemImage: "star",
-            description: "작품 화면의 출연·제작에서 인물을 누르고 ☆ 를 눌러 추가하세요. 찾기 칸에서는 라이브러리의 모든 인물을 찾습니다.") : nil,
+            description: "작품 화면의 출연·제작에서 인물을 선택하고 ☆ 를 눌러 추가하세요. 검색에서는 라이브러리의 모든 인물을 검색합니다.") : nil,
             noResults: !query.isEmpty && shown.isEmpty) {
             // 원어 이름이 있는 사람과 없는 사람이 섞여도 사진 높이가 맞게 위로 붙인다
             LazyVGrid(columns: [GridItem(.adaptive(minimum: personSize + 10, maximum: 140), spacing: 18, alignment: .top)],
@@ -516,13 +516,13 @@ struct PersonView: View {
         .navigationBarTitleDisplayMode(.large)
         #endif
         // [‹ ›] … [☆] [찾기]: 아이폰·아이패드는 당기면 나오는 찾기 칸
-        .pageSearchable($query, prompt: "\(route.name)의 작품에서 찾기") {
+        .pageSearchable($query, prompt: "\(route.name)의 작품에서 검색") {
             ToolbarItem(placement: .primaryAction) {
                 let isFavorite = favorites.contains(route.key)
-                Button(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기", systemImage: isFavorite ? "star.fill" : "star") {
+                Button(isFavorite ? "즐겨찾기에서 제거" : "즐겨찾기", systemImage: isFavorite ? "star.fill" : "star") {
                     favorites.toggle(key: route.key, name: route.name, photo: route.photo)
                 }
-                .help(isFavorite ? "즐겨찾기에서 빼기" : "둘러보기 → 인물에 추가")
+                .help(isFavorite ? "즐겨찾기에서 제거" : "둘러보기 → 인물에 추가")
             }
         }
         .task {
@@ -608,7 +608,7 @@ struct PlaylistsView: View {
                     }
                     .navigationTitle("재생목록")
                     // [정렬] [+] [찾기]
-                    .pageSearchable($query, prompt: "재생목록에서 찾기") {
+                    .pageSearchable($query, prompt: "재생목록에서 검색") {
                         ToolbarItem(placement: .primaryAction) { BrowseSortMenu(page: "playlists") }
                     }
                 )
@@ -634,7 +634,7 @@ struct PlaylistsView: View {
     private var cards: some View {
         if playlists.lists.isEmpty {
             ContentUnavailableView("재생목록이 없습니다", systemImage: "list.bullet.rectangle",
-                                   description: Text("작품·회차의 ··· 메뉴에서 재생목록에 넣을 수 있습니다."))
+                                   description: Text("작품·회차의 ··· 메뉴에서 재생목록에 추가할 수 있습니다."))
                 .frame(maxWidth: .infinity)
                 .padding(.top, 80)
         } else if shown.isEmpty {
@@ -649,8 +649,8 @@ struct PlaylistsView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        Button("이름 바꾸기…", systemImage: "pencil") { renaming = list }
-                        Button("지우기", systemImage: "trash", role: .destructive) { playlists.remove(list.id) }
+                        Button("이름 변경…", systemImage: "pencil") { renaming = list }
+                        Button("삭제", systemImage: "trash", role: .destructive) { playlists.remove(list.id) }
                     }
                 }
             }
@@ -743,13 +743,13 @@ struct PlaylistDetail: View {
         }
         .navigationTitle(list.name)
         #if os(macOS)
-        .pageSearchable($query, prompt: "재생목록에서 찾기") {
+        .pageSearchable($query, prompt: "재생목록에서 검색") {
             ToolbarItem(placement: .primaryAction) { sortMenu }
             ToolbarItem(placement: .primaryAction) { editButton }
         }
         #else
         // 폴더 화면처럼: 찾기 칸은 숨어 있다가 아래로 당기면 나온다
-        .searchable(text: $query, placement: .drawer, prompt: "재생목록에서 찾기")
+        .searchable(text: $query, placement: .drawer, prompt: "재생목록에서 검색")
         // 바뀜 (2026-11-08): 아이폰은 라이브러리 화면처럼 (searchBarBehavior)
         .searchBarBehavior()
         .toolbar {
@@ -804,7 +804,7 @@ struct PlaylistDetail: View {
                 .buttonStyle(.plain)
                 .contextMenu {
                     Button("재생", systemImage: "play") { play(from: entry.index) }
-                    Button("재생목록에서 빼기", systemImage: "minus.circle", role: .destructive) { remove(entry.index) }
+                    Button("재생목록에서 제거", systemImage: "minus.circle", role: .destructive) { remove(entry.index) }
                 }
             }
         }
@@ -831,7 +831,7 @@ struct PlaylistDetail: View {
     private var emptyState: some View {
         if visible.isEmpty {
             ContentUnavailableView("재생목록이 비어 있습니다", systemImage: "list.bullet.rectangle",
-                                   description: Text("작품·회차의 ··· 메뉴에서 이 재생목록에 넣을 수 있습니다."))
+                                   description: Text("작품·회차의 ··· 메뉴에서 이 재생목록에 추가할 수 있습니다."))
         } else {
             ContentUnavailableView.search(text: query)
         }
@@ -912,13 +912,13 @@ struct PlaylistEditView: View {
                 saveName()
             }
             .onDisappear(perform: saveName)
-            .confirmationDialog("‘\(list?.name ?? "")’ 재생목록을 지울까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("재생목록 지우기", role: .destructive) {
+            .confirmationDialog("‘\(list?.name ?? "")’ 재생목록을 삭제할까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("재생목록 삭제", role: .destructive) {
                     playlists.remove(listID)
                     onDeleted()
                 }
             } message: {
-                Text("영상 파일은 지워지지 않습니다.")
+                Text("영상 파일은 삭제되지 않습니다.")
             }
     }
 
@@ -937,11 +937,11 @@ struct PlaylistEditView: View {
                     #if os(macOS)
                     Spacer()
                     // 맥은 목록 편집 상태가 없어 줄마다 빼기 단추
-                    Button("빼기", systemImage: "minus.circle.fill") { remove([entry.index]) }
+                    Button("제거", systemImage: "minus.circle.fill") { remove([entry.index]) }
                         .labelStyle(.iconOnly)
                         .foregroundStyle(.red)
                         .buttonStyle(.borderless)
-                        .help("재생목록에서 빼기")
+                        .help("재생목록에서 제거")
                     #endif
                 }
             }
@@ -951,13 +951,13 @@ struct PlaylistEditView: View {
             Text("항목")
         } footer: {
             #if os(macOS)
-            Text(canMove ? "끌어서 순서를 바꿉니다." : "숨긴 작품이 들어 있어 순서를 바꿀 수 없습니다.")
+            Text(canMove ? "드래그하여 순서를 변경합니다." : "숨긴 작품이 있어 순서를 변경할 수 없습니다.")
             #else
-            Text(canMove ? "오른쪽 손잡이를 끌어 순서를 바꿉니다." : "숨긴 작품이 들어 있어 순서를 바꿀 수 없습니다.")
+            Text(canMove ? "오른쪽 핸들을 드래그하여 순서를 변경합니다." : "숨긴 작품이 있어 순서를 변경할 수 없습니다.")
             #endif
         }
         Section {
-            Button("재생목록 지우기", role: .destructive) { confirmingDelete = true }
+            Button("재생목록 삭제", role: .destructive) { confirmingDelete = true }
         }
     }
 
@@ -1036,7 +1036,7 @@ extension View {
     /// 재생목록 이름 바꾸기 (list 가 nil 이 아니면 묻는다)
     func playlistRenamePrompt(_ list: Binding<Playlists.List?>) -> some View {
         modifier(PlaylistNamePrompt(isPresented: Binding(get: { list.wrappedValue != nil }, set: { if !$0 { list.wrappedValue = nil } }),
-                                    title: "재생목록 이름 바꾸기", confirm: "바꾸기", initial: list.wrappedValue?.name ?? "") { name in
+                                    title: "재생목록 이름 변경", confirm: "변경", initial: list.wrappedValue?.name ?? "") { name in
             if let id = list.wrappedValue?.id { Playlists.shared.rename(id, to: name) }
         })
     }

@@ -220,7 +220,7 @@ private final class PlayerHostingController: UIHostingController<PlayerOverlay> 
     override var keyCommands: [UIKeyCommand]? {
         let skip = AppSettings.shared.skipSeconds
         return [
-            command(" ", [], "재생/일시정지", #selector(togglePlay)),
+            command(" ", [], "재생/일시 정지", #selector(togglePlay)),
             command(UIKeyCommand.inputLeftArrow, [], "뒤로 \(skip)초", #selector(skipBack)),
             command(UIKeyCommand.inputRightArrow, [], "앞으로 \(skip)초", #selector(skipForward)),
             command(UIKeyCommand.inputLeftArrow, .command, "뒤로 \(skip * 5)초", #selector(skipBackFar)),

@@ -27,10 +27,10 @@ struct DownloadButton: View {
         .help(Self.title(status))
         .accessibilityLabel(Self.title(status))
         .disabled(video.hash == nil)
-        .confirmationDialog("받은 영상을 지울까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .confirmationDialog("다운로드한 영상을 삭제할까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("다운로드 삭제", role: .destructive) { downloads.remove(video) }
         } message: {
-            Text("서버의 원래 파일은 그대로입니다.")
+            Text("서버의 원본 파일은 유지됩니다.")
         }
     }
 
@@ -67,9 +67,9 @@ struct DownloadButton: View {
     static func title(_ status: Downloads.Status) -> String {
         switch status {
         case .none: "다운로드"
-        case .queued: "다운로드 대기 중 (누르면 그만두기)"
-        case .downloading(let fraction): fraction.map { "다운로드 중 \(Int($0 * 100))% (누르면 그만두기)" } ?? "다운로드 중 (누르면 그만두기)"
-        case .failed(let message): "다운로드 실패: \(message) (누르면 다시)"
+        case .queued: "다운로드 대기 중 (누르면 중지)"
+        case .downloading(let fraction): fraction.map { "다운로드 중 \(Int($0 * 100))% (누르면 중지)" } ?? "다운로드 중 (누르면 중지)"
+        case .failed(let message): "다운로드 실패: \(message) (누르면 재시도)"
         case .done: "다운로드됨"
         }
     }

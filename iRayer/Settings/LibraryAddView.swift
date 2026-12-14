@@ -101,7 +101,7 @@ struct LibraryAddView: View {
             .sheet(item: $pickingServer) { server in
                 RemoteFolderPicker(server: server, start: server.rootURL) { addFolder($0, server: server) }
             }
-            .alert("폴더를 넣을 수 없습니다", isPresented: Binding(get: { folderWarning != nil }, set: { if !$0 { folderWarning = nil } })) {
+            .alert("폴더를 추가할 수 없습니다", isPresented: Binding(get: { folderWarning != nil }, set: { if !$0 { folderWarning = nil } })) {
                 Button("확인", role: .cancel) {}
             } message: {
                 Text(folderWarning ?? "")
@@ -132,11 +132,11 @@ struct LibraryAddView: View {
                     ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
                         folderRow(folder)
                             .contextMenu {
-                                Button("빼기", systemImage: "minus.circle", role: .destructive) { folders.remove(at: index) }
+                                Button("제거", systemImage: "minus.circle", role: .destructive) { folders.remove(at: index) }
                             }
                             #if os(iOS)
                             .swipeActions {
-                                Button("빼기", role: .destructive) { folders.remove(at: index) }
+                                Button("제거", role: .destructive) { folders.remove(at: index) }
                             }
                             #endif
                             .settingsReorder(folder.id, in: folders.map(\.id)) { folders.move(fromOffsets: $0, toOffset: $1) }
@@ -155,19 +155,19 @@ struct LibraryAddView: View {
                     Text("폴더")
                 } footer: {
                     if locations.servers.isEmpty {
-                        Text("먼저 설정 → 저장소에서 저장소를 추가하세요.")
+                        Text("먼저 설정 › 저장소에서 저장소를 추가하세요.")
                     } else {
-                        Text("여러 폴더의 영상을 한 라이브러리에 모읍니다. 폴더 하나는 한 라이브러리에만 넣을 수 있습니다. 빼려면 오른쪽 클릭(길게 누르기).")
+                        Text("하나의 라이브러리를 여러 폴더를 연결하여 구성할 수 있습니다. 단, 폴더는 하나의 라이브러리에만 연결될 수 있습니다. 폴더를 제거하려면 우클릭(또는 롱터치)하여 제거할 수 있습니다.")
                     }
                 }
 
                 Section {
                     TextField("이름", text: $name, prompt: Text("예: TV 시리즈"))
-                    Toggle("홈에 표시", isOn: $showsOnHome)
-                    Toggle("홈에 라이브러리 줄", isOn: $homeShelf)
+                    Toggle("홈에 영상 표시", isOn: $showsOnHome)
+                    Toggle("홈에 라이브러리 표시", isOn: $homeShelf)
                         .disabled(!showsOnHome)
                 } footer: {
-                    Text("홈에 표시를 끄면 홈의 이어보기·최근 추가·장르에서 빠집니다. 홈에 라이브러리 줄을 켜면 홈에 이 라이브러리의 최근 추가된 작품이 포스터로 한 줄 더 나옵니다.")
+                    Text("홈에 영상 표시를 끄면 홈의 이어보기·최근 추가·장르에서 제외됩니다. 홈에 라이브러리 표시를 켜면 이 라이브러리의 최근 추가된 작품이 홈에 한 줄로 표시됩니다.")
                 }
 
                 Section {
@@ -175,13 +175,13 @@ struct LibraryAddView: View {
                 } header: {
                     Text("아이콘")
                 } footer: {
-                    if icon == nil { Text("아이콘을 고르세요.") }
+                    if icon == nil { Text("아이콘을 선택하세요.") }
                 }
 
                 Section {
                     Toggle("Apple TV 구입작 포함", isOn: $appleTV)
                 } footer: {
-                    Text("Apple TV 에서 산 영화도 이 라이브러리에 함께 보여줍니다. 아래 에이전트로 작품 정보를 찾고, 재생은 Apple TV 앱에서 합니다. 한 라이브러리에만 넣을 수 있어 켜면 다른 라이브러리에서는 꺼집니다.")
+                    Text("Apple TV 에서 구입한 영화를 이 라이브러리에 함께 표시합니다. 작품 정보는 아래 에이전트로 검색하고, 재생은 Apple TV 앱에서 합니다. 하나의 라이브러리에만 켤 수 있어 켜면 다른 라이브러리에서는 꺼집니다.")
                 }
 
                 Section {
@@ -199,16 +199,16 @@ struct LibraryAddView: View {
                     }
                     .onMove { agents.move(fromOffsets: $0, toOffset: $1) }
                     if agents.isEmpty {
-                        Text("에이전트가 없으면 영상을 찾지 않고 파일만 보여줍니다.").foregroundStyle(.secondary)
+                        Text("에이전트가 없으면 작품 정보 없이 파일만 표시합니다.").foregroundStyle(.secondary)
                     }
                     addAgentMenu
                 } header: {
-                    Text("에이전트 (위에서부터 차례로)")
+                    Text("에이전트 (위에서부터 순서대로)")
                 } footer: {
                     if agentStore.agents.isEmpty {
-                        Text("설정 → 에이전트에서 에이전트를 먼저 추가하세요.")
+                        Text("설정 › 에이전트에서 에이전트를 먼저 추가하세요.")
                     } else {
-                        Text("앞 에이전트가 찾지 못하면 다음 에이전트에게 물어봅니다.")
+                        Text("위 에이전트가 찾지 못하면 다음 에이전트에서 검색합니다.")
                     }
                 }
 
@@ -230,17 +230,17 @@ struct LibraryAddView: View {
                     Text(progress.total > 0 ? "\(progress.phase) \(progress.done)/\(progress.total)" : progress.phase)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("멈추기") { scanner.cancel(library.id) }
+                    Button("중지") { scanner.cancel(library.id) }
                 }
             } else {
                 SettingsActionButton(title: "다시 훑기", systemImage: "arrow.clockwise") { scanner.scan(library) }
                 #if os(macOS)
                 // 모든 작품의 메타데이터를 새로 받는다 (맥만, 다시 훑기 아래, 2026-12-12, 사용자)
-                SettingsActionButton(title: "모든 메타데이터 새로 고침", systemImage: "arrow.down.circle") {
+                SettingsActionButton(title: "모든 메타데이터 새로고침", systemImage: "arrow.down.circle") {
                     scanner.refreshAllMetadata(library)
                 }
                 #endif
-                SettingsActionButton(title: "못 찾은 파일 다시 매칭", systemImage: "arrow.triangle.2.circlepath") {
+                SettingsActionButton(title: "매칭 실패 파일 다시 매칭", systemImage: "arrow.triangle.2.circlepath") {
                     scanner.scan(library, retryUnmatched: true)
                 }
             }
@@ -252,9 +252,9 @@ struct LibraryAddView: View {
             Text("관리")
         } footer: {
             #if os(macOS)
-            Text("다시 훑기는 새로 넣거나 바뀐 파일을 찾아 매칭합니다. 모든 메타데이터 새로 고침은 작품 정보·포스터·회차를 정보 출처에서 다시 받습니다. 폴더 정리는 에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 옮깁니다.")
+            Text("다시 훑기는 새로 추가되거나 변경된 파일을 매칭합니다. 모든 메타데이터 새로고침은 작품 정보·포스터·회차를 다시 가져옵니다. 폴더 정리는 에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 이동합니다.")
             #else
-            Text("다시 훑기는 새로 넣거나 바뀐 파일을 찾아 매칭합니다. 라이브러리 화면을 아래로 당겨도 됩니다.")
+            Text("다시 훑기는 새로 추가되거나 변경된 파일을 매칭합니다. 라이브러리 화면을 아래로 당겨도 됩니다.")
             #endif
         }
     }
@@ -281,7 +281,7 @@ struct LibraryAddView: View {
             Spacer()
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(.tertiary)
-                .help("끌어서 순서 바꾸기")
+                .help("드래그하여 순서 변경")
         }
         .contentShape(.rect)
     }
@@ -303,11 +303,11 @@ struct LibraryAddView: View {
             return (path + "/").hasPrefix(other.hasSuffix("/") ? other : other + "/") || (other + "/").hasPrefix(path.hasSuffix("/") ? path : path + "/")
         }
         if inThis {
-            folderWarning = "이미 넣은 폴더와 겹칩니다."
+            folderWarning = "이미 추가된 폴더와 겹칩니다."
             return
         }
         if let other = LibraryStore.shared.overlapping(serverID: server.id, url: url, excluding: library?.id) {
-            folderWarning = "이미 \(other.name) 라이브러리에 있는 폴더입니다. 폴더 하나는 한 라이브러리에만 넣을 수 있습니다."
+            folderWarning = "이미 \(other.name) 라이브러리에 연결된 폴더입니다. 폴더는 하나의 라이브러리에만 연결될 수 있습니다."
             return
         }
         folders.append(LibraryRecord.Folder(id: UUID().uuidString, serverID: server.id, rootURL: url))
@@ -332,7 +332,7 @@ struct LibraryAddView: View {
             // 끌어서 순서 바꾸기 (설정 목록과 같게), 삭제는 오른쪽 클릭·길게 누르기·밀기
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(.tertiary)
-                .help("끌어서 순서 바꾸기")
+                .help("드래그하여 순서 변경")
         }
         .contentShape(.rect)
     }
@@ -433,7 +433,7 @@ struct RemoteFolderPicker: View {
                 Spacer()
                 Button("취소", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("이 폴더 고르기") {
+                Button("이 폴더 선택") {
                     if let current { onPick(current) }
                     dismiss()
                 }
@@ -453,7 +453,7 @@ struct RemoteFolderPicker: View {
                         Button("취소", systemImage: "xmark", role: .cancel) { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("이 폴더 고르기", systemImage: "checkmark") {
+                        Button("이 폴더 선택", systemImage: "checkmark") {
                             if let current { onPick(current) }
                             dismiss()
                         }

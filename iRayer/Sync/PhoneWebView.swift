@@ -247,7 +247,7 @@ struct PhoneWebView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .accessibilityValue(count > 0 ? "\(count)개 받는 중" : "")
+            .accessibilityValue(count > 0 ? "\(count)개 다운로드 중" : "")
             // 바뀜 (2026-11-11, 사용자: 팝업이 사라질 때 뱃지 움직임이 어색): 폴더 설정처럼 시트로
             .sheet(isPresented: $showDownloads) {
                 ActiveDownloadsSheet()
@@ -343,7 +343,7 @@ struct PhoneWebView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("주소: \(browser.url?.absoluteString ?? "없음")")
-                Button(browser.isLoading ? "멈추기" : "새로고침", systemImage: browser.isLoading ? "xmark" : "arrow.clockwise") {
+                Button(browser.isLoading ? "중지" : "새로고침", systemImage: browser.isLoading ? "xmark" : "arrow.clockwise") {
                     if browser.isLoading { browser.webView.stopLoading() } else { browser.webView.reload() }
                 }
                 .disabled(browser.url == nil)
@@ -368,7 +368,7 @@ struct PhoneWebView: View {
     /// 지금 페이지를 즐겨찾기에 넣기·빼기 (★ 면 들어 있음)
     private var bookmarkButton: some View {
         let saved = bookmarks.bookmark(for: browser.url)
-        return Button(saved == nil ? "즐겨찾기에 넣기" : "즐겨찾기에서 빼기", systemImage: saved == nil ? "star" : "star.fill") {
+        return Button(saved == nil ? "즐겨찾기에 추가" : "즐겨찾기에서 제거", systemImage: saved == nil ? "star" : "star.fill") {
             guard let url = browser.url else { return }
             if let saved { bookmarks.remove(saved.id) } else { bookmarks.add(title: browser.title ?? "", url: url) }
         }
@@ -427,7 +427,7 @@ struct PhoneWebView: View {
         return Group {
             if bookmarks.items.isEmpty && macs.isEmpty {
                 ContentUnavailableView("즐겨찾기 없음", systemImage: "star",
-                                       description: Text("주소를 넣어 둘러보고, 받을 영상이 있는 페이지에서 [맥에 보내기] 를 누르세요."))
+                                       description: Text("주소를 입력해 이동한 뒤, 다운로드할 영상이 있는 페이지에서 [맥에 보내기]를 누르세요."))
             } else {
                 List {
                     ForEach(macs, id: \.mac.macID) { entry in
@@ -440,7 +440,7 @@ struct PhoneWebView: View {
                                     HStack(spacing: 10) {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(tab.title).lineLimit(1).foregroundStyle(.primary)
-                                            Text(tab.busy ? "재생하며 받는 중" : (tab.url.flatMap { URL(string: $0)?.host() } ?? ""))
+                                            Text(tab.busy ? "재생하며 다운로드 중" : (tab.url.flatMap { URL(string: $0)?.host() } ?? ""))
                                                 .font(.caption)
                                                 .foregroundStyle(tab.busy ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                                 .lineLimit(1)
@@ -498,15 +498,15 @@ private struct ActiveDownloadsSheet: View {
         NavigationStack {
             Group {
                 if active.isEmpty {
-                    ContentUnavailableView("받는 중인 영상 없음", systemImage: "arrow.down.circle",
-                                           description: Text("맥에서 받기 시작하면 여기에 나타납니다."))
+                    ContentUnavailableView("다운로드 중인 영상 없음", systemImage: "arrow.down.circle",
+                                           description: Text("맥에서 다운로드를 시작하면 여기에 표시됩니다."))
                 } else {
                     List(active, id: \.key) { row in
                         MacDownloadRow(entry: row.value)
                     }
                 }
             }
-            .navigationTitle("받는 중")
+            .navigationTitle("다운로드 중")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -549,8 +549,8 @@ struct SendToMacSheet: View {
         let macs = MacRemote.shared.aliveMacs
         return Group {
             if macs.isEmpty {
-                ContentUnavailableView("켜져 있는 맥 없음", systemImage: "desktopcomputer",
-                                       description: Text("맥에서 iRayer 를 켜 두세요. 켜진 맥은 몇 분 안에 여기에 나타납니다."))
+                ContentUnavailableView("실행 중인 맥 없음", systemImage: "desktopcomputer",
+                                       description: Text("맥에서 iRayer 를 실행해 두세요. 실행 중인 맥은 몇 분 안에 여기에 표시됩니다."))
             } else {
                 List {
                     Section {
@@ -568,7 +568,7 @@ struct SendToMacSheet: View {
                                 Button { send(to: mac, tabID: tab.id) } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(tab.title).lineLimit(1)
-                                        Text(tab.busy ? "재생하며 받는 중 — 바꿀 수 없음" : (tab.url ?? "빈 탭"))
+                                        Text(tab.busy ? "재생하며 다운로드 중 — 변경 불가" : (tab.url ?? "빈 탭"))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
@@ -617,7 +617,7 @@ struct MacFoundView: View {
                     Section {
                         Text(found.title).lineLimit(2)
                         if found.loading {
-                            Label("맥에서 페이지를 여는 중", systemImage: "hourglass")
+                            Label("맥에서 페이지 여는 중", systemImage: "hourglass")
                                 .foregroundStyle(.secondary)
                         }
                         // 바뀜 (2026-11-10, 사용자): 맥의 재생하며 받기 상태
@@ -626,13 +626,13 @@ struct MacFoundView: View {
                                   systemImage: state == "capturing" || state == "saved" ? "checkmark.circle.fill" : "record.circle")
                                 .foregroundStyle(state == "waiting" ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
                             if state == "waiting" {
-                                Button("폰에서 재생 단추 누르기", systemImage: "hand.tap") { pressing = true }
+                                Button("폰에서 재생 버튼 누르기", systemImage: "hand.tap") { pressing = true }
                             }
                         }
                     }
                     Section("찾은 영상") {
                         if found.media.isEmpty {
-                            Text(found.loading ? "찾는 중…" : "아직 찾은 영상이 없습니다. 맥에서 영상을 재생하면 나타날 수 있습니다.")
+                            Text(found.loading ? "검색 중…" : "아직 찾은 영상이 없습니다. 맥에서 영상을 재생하면 표시될 수 있습니다.")
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(found.media) { media in
@@ -643,7 +643,7 @@ struct MacFoundView: View {
             } else {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text(waitedLong ? "맥이 답하지 않습니다. 맥에서 iRayer 가 켜져 있는지 확인하세요." : "맥에 보내는 중…")
+                    Text(waitedLong ? "맥이 응답하지 않습니다. 맥에서 iRayer 가 실행 중인지 확인하세요." : "맥에 보내는 중…")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -680,25 +680,25 @@ struct MacFoundView: View {
             Spacer()
             // 바뀜 (2026-11-10, 사용자): 누른 뒤 맥이 답할 때까지 돌아가는 표시 (아무 반응이 없어 보였다), 맥이 살펴보는 중이면 단추 대신 "확인 중"
             if media.started || (media.capturesOnly && found.capture != nil && found.capture != "waiting") {
-                Label("받는 중", systemImage: "checkmark.circle.fill")
+                Label("다운로드 중", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(.title2)
                     .foregroundStyle(.tint)
-                    .accessibilityLabel("맥에서 받는 중")
+                    .accessibilityLabel("맥에서 다운로드 중")
             } else if requested.contains(media.id) || (media.capturesOnly && pendingCapture) {
                 ProgressView()
                     .accessibilityLabel("맥에 보내는 중")
             } else if media.checking == true {
                 ProgressView()
-                    .accessibilityLabel("맥에서 영상을 살펴보는 중")
+                    .accessibilityLabel("맥에서 영상 분석 중")
             } else if media.downloadable {
-                Button("받기", systemImage: "arrow.down.circle") { download(media, in: found) }
+                Button("다운로드", systemImage: "arrow.down.circle") { download(media, in: found) }
                     .labelStyle(.iconOnly)
                     .font(.title2)
                     .buttonStyle(.borderless)
             } else if media.capturesOnly, found.capture == nil {
                 // 바뀜 (2026-11-10, 사용자): 맥에서 재생하며 받기를 켜고 소리 없이 재생해 본다 → 안 되면 폰에서 재생 단추를 누른다
-                Button("재생하며 받기", systemImage: "record.circle") { startCapture(in: found) }
+                Button("재생하며 다운로드", systemImage: "record.circle") { startCapture(in: found) }
                     .labelStyle(.iconOnly)
                     .font(.title2)
                     .buttonStyle(.borderless)
@@ -710,23 +710,23 @@ struct MacFoundView: View {
         var parts = [media.kind]
         if let quality = media.quality { parts.append(quality) }
         if let size = media.size { parts.append(ByteCountFormatter.string(fromByteCount: size, countStyle: .file)) }
-        if let reason = media.unsupported { parts.append("\(reason)라 받을 수 없음") }
-        else if media.capturesOnly { parts.append("재생하며 받기만 됨") }
-        if media.checking == true { parts = [media.kind, "맥에서 받는 방법을 확인하는 중…"] }
-        else if media.started { parts.append("맥에서 받는 중 — [다운로드] 에서 보기") }
-        else if requested.contains(media.id) { parts.append("맥에 받기를 보냈어요…") }
-        else if media.capturesOnly, pendingCapture, found?.capture == nil || found?.capture == "waiting" { parts.append("맥에서 재생해 보는 중…") }
+        if let reason = media.unsupported { parts.append("\(reason)라 다운로드 불가") }
+        else if media.capturesOnly { parts.append("재생하며 다운로드만 가능") }
+        if media.checking == true { parts = [media.kind, "맥에서 다운로드 방법 확인 중…"] }
+        else if media.started { parts.append("맥에서 다운로드 중 — [다운로드]에서 보기") }
+        else if requested.contains(media.id) { parts.append("맥에 다운로드를 요청했습니다…") }
+        else if media.capturesOnly, pendingCapture, found?.capture == nil || found?.capture == "waiting" { parts.append("맥에서 재생 시도 중…") }
         return parts.joined(separator: " · ")
     }
 
     static func captureText(_ state: String, fraction: Double?) -> String {
         let percent = fraction.map { " · \(Int(($0 * 100).rounded()))%" } ?? ""
         switch state {
-        case "waiting": return "맥에서 재생을 기다리는 중"
-        case "capturing": return "맥에서 받기 시작됨\(percent)"
-        case "saving": return "맥에서 영상 묶는 중"
+        case "waiting": return "맥에서 재생 대기 중"
+        case "capturing": return "맥에서 다운로드 시작됨\(percent)"
+        case "saving": return "맥에서 영상 합치는 중"
         case "saved": return "맥에서 저장함"
-        default: return "맥에서 받기 실패"
+        default: return "맥 다운로드 실패"
         }
     }
 
@@ -767,7 +767,7 @@ struct PressPlayView: View {
                 banner
                 PressWebContainer(page: page)
             }
-            .navigationTitle("재생 단추 누르기")
+            .navigationTitle("재생 버튼 누르기")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -796,7 +796,7 @@ struct PressPlayView: View {
                 Text(MacFoundView.captureText(state ?? "", fraction: fraction))
             } else {
                 Image(systemName: "hand.tap")
-                Text(sentCount == 0 ? "영상의 재생 단추를 누르세요. 누른 곳을 맥에서 똑같이 누릅니다."
+                Text(sentCount == 0 ? "영상의 재생 버튼을 누르세요. 맥에서도 같은 위치를 누릅니다."
                                     : "맥에서 누름 (\(sentCount)번). 재생되지 않으면 다른 곳을 눌러 보세요.")
             }
             Spacer(minLength: 0)

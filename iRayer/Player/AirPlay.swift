@@ -131,7 +131,7 @@ struct AirPlayScreen: View {
                             Text("‘\(routeName)’에서 재생 중")
                                 .font(.headline)
                         } else {
-                            ProgressView("연결하는 중…")
+                            ProgressView("연결 중…")
                                 .tint(.white)
                         }
                     }
@@ -324,7 +324,7 @@ struct AirPlayMiniBar: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button(session.isPlaying ? "일시정지" : "재생", systemImage: session.isPlaying ? "pause.fill" : "play.fill") {
+                Button(session.isPlaying ? "일시 정지" : "재생", systemImage: session.isPlaying ? "pause.fill" : "play.fill") {
                     session.togglePlay()
                 }
                 .labelStyle(.iconOnly)

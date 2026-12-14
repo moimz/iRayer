@@ -489,7 +489,7 @@ private struct AppLockCover: View {
                 if digits == first {
                     if lock.mode == .prompt { _ = lock.finishPrompt(digits) } else { lock.savePasscode(digits) }
                 } else {
-                    fail("암호가 일치하지 않습니다. 다시 해 보세요.")
+                    fail("암호가 일치하지 않습니다. 다시 시도하세요.")
                     self.first = nil
                 }
             } else {
@@ -505,7 +505,7 @@ private struct AppLockCover: View {
         }
         if lock.submit(digits) { return }
         if let wait = lock.waitUntil, wait > .now {
-            fail("여러 번 틀렸습니다. \(Int(wait.timeIntervalSinceNow.rounded(.up)))초 뒤에 다시 해 보세요.")
+            fail("여러 번 틀렸습니다. \(Int(wait.timeIntervalSinceNow.rounded(.up)))초 뒤에 다시 시도하세요.")
         } else {
             fail("암호가 틀렸습니다.")
         }
@@ -559,12 +559,12 @@ struct AppLockSection: View {
                 Picker("잠그는 때", selection: $lock.delay) {
                     ForEach(AppLock.delays, id: \.seconds) { Text($0.title).tag($0.seconds) }
                 }
-                Button("암호 바꾸기") { lock.requestChange() }
+                Button("암호 변경") { lock.requestChange() }
             }
         } header: {
             Text("앱 잠금")
         } footer: {
-            Text("앱 암호(숫자 4자리·6자리)를 따로 정합니다 (기기 암호와 별개, 이 기기에만). 앱을 떠났다 돌아오면 잠그고, 앱 전환 화면에서는 흐리게 보입니다. iOS 의 앱 잠금과 달리 알림 내용은 가리지 않습니다.")
+            Text("기기 암호와 별도로 앱 암호(숫자 4·6자리)를 설정합니다 (이 기기에만 저장). 앱을 떠났다 돌아오면 잠기고, 앱 전환 화면에서는 흐리게 표시됩니다. iOS 앱 잠금과 달리 알림 내용은 가리지 않습니다.")
         }
     }
 }

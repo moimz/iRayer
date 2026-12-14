@@ -814,7 +814,7 @@ final class PlayerModel {
                          + (s.starvedFor > 0.2 ? String(format: " · VLC 기다림 %.1f초", s.starvedFor) : "") + (s.failing ? " · 끊김" : ""))
             for line in s.lines {
                 let before = debugPrevious?.lines[line.id] ?? line.received
-                lines.append("  줄 \(line.id) \(line.active ? "받는 중" : "쉼") @\(mb(line.next)) (읽은 곳보다 \(mb(max(0, line.next - line.cursor))) 앞) \(speed(line.received - before, elapsed))")
+                lines.append("  줄 \(line.id) \(line.active ? "다운로드 중" : "쉼") @\(mb(line.next)) (읽은 곳보다 \(mb(max(0, line.next - line.cursor))) 앞) \(speed(line.received - before, elapsed))")
             }
             debugPrevious = (now, s.bytesReceived, Dictionary(uniqueKeysWithValues: s.lines.map { ($0.id, $0.received) }), stats.map { Int64($0.readBytes) } ?? 0)
             let ahead = (bufferedFraction ?? 0) * duration - currentTime

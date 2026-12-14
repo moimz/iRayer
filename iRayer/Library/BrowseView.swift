@@ -103,7 +103,7 @@ struct BrowseView: View {
                     Text("폴더")
                 } footer: {
                     if libraries.libraries.isEmpty {
-                        Text("설정 → 라이브러리에서 라이브러리와 폴더를 추가하세요.")
+                        Text("설정 › 라이브러리에서 라이브러리와 폴더를 추가하세요.")
                     }
                 }
                 #if os(iOS)
@@ -156,7 +156,7 @@ struct BrowseTabView: View {
         case genres = "장르", collections = "컬렉션", people = "인물", playlists = "재생목록"
 
         var prompt: String {
-            self == .people ? "모든 인물에서 찾기" : "\(rawValue)에서 찾기"
+            self == .people ? "모든 인물에서 검색" : "\(rawValue)에서 검색"
         }
 
         /// 정렬을 기억하는 이름 (BrowseSort.key)
@@ -270,7 +270,7 @@ struct LocationMenuPresentations: ViewModifier {
                 Button("취소", role: .cancel) {}
                 Button("삭제", role: .destructive) { if let location { locations.remove([location]) } }
             } message: {
-                Text("서버와 폴더 안의 영상은 지워지지 않습니다.")
+                Text("서버와 폴더 안의 영상은 삭제되지 않습니다.")
             }
     }
 }
@@ -438,7 +438,7 @@ struct FolderView: View {
         }
         .navigationTitle(actions.isSelecting ? selectionTitle : current?.title ?? route.title)
         // 이 폴더 안에서만 찾기: 처음에는 숨어 있다가 목록을 아래로 당기면 나온다
-        .searchable(text: $filter, placement: .drawer, prompt: "이 폴더에서 찾기")
+        .searchable(text: $filter, placement: .drawer, prompt: "이 폴더에서 검색")
         // 검색창을 열어도 제목 줄을 숨기지 않는다 (닫을 때 목록이 제목 줄을 늦게 따라 내려오며 튀지 않게)
         // 바뀜 (2026-11-08): 아이폰은 라이브러리 화면처럼 제목 막대가 숨는다 (searchBarBehavior, 아이패드는 그대로)
         .searchBarBehavior()
@@ -502,7 +502,7 @@ struct FolderView: View {
                 ContentUnavailableView.search(text: filter)
             } else if listing.folders.isEmpty && listing.videos.isEmpty && listing.archives.isEmpty && listing.texts.isEmpty {
                 ContentUnavailableView("볼 수 있는 파일이 없습니다", systemImage: "folder",
-                                       description: Text("영상과 압축 파일(zip·rar)만 보여줍니다."))
+                                       description: Text("영상과 압축 파일(zip·rar)만 표시합니다."))
             }
         }
         .task(id: current) { await load() }
@@ -819,14 +819,14 @@ struct FolderView: View {
         Button("이동", systemImage: "folder") { actions.pending = .init(items: items, move: true) }
         if items.count == 1, let item = items.first, !item.isDirectory, VideoFile.isArchive(item.url),
            let file = listing.archives.first(where: { $0.url == item.url }) {
-            Button("압축 풀기", systemImage: "archivebox") { Task { await actions.askExtract(file) } }
+            Button("압축 해제", systemImage: "archivebox") { Task { await actions.askExtract(file) } }
             ReadingRecordMenu(file: file)
         }
         if items.count == 1, let item = items.first, item.isDirectory, let target = addTarget(item) {
             Button("폴더로 추가…", systemImage: "folder.badge.plus") { addingFolder = target }
         }
         if items.count == 1, let item = items.first {
-            Button("이름 바꾸기", systemImage: "pencil") {
+            Button("이름 변경", systemImage: "pencil") {
                 actions.newName = item.name
                 actions.renaming = item
             }
@@ -947,7 +947,7 @@ private struct SelectionBar: View {
                     action("이동", systemImage: "folder", enabled: !items.isEmpty) {
                         actions.pending = .init(items: items, move: true)
                     }
-                    action("이름 바꾸기", systemImage: "pencil", enabled: items.count == 1) {
+                    action("이름 변경", systemImage: "pencil", enabled: items.count == 1) {
                         actions.newName = items.first?.name ?? ""
                         actions.renaming = items.first
                     }

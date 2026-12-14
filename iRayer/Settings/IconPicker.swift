@@ -165,7 +165,7 @@ struct SymbolBrowser: View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("영어로 찾기 (예: music, nature)", text: $query)
+                TextField("영어로 검색 (예: music, nature)", text: $query)
                     .textFieldStyle(.plain)
                     #if os(iOS)
                     .textInputAutocapitalization(.never)

@@ -119,10 +119,10 @@ struct LibraryItemsView: View {
         // Apple TV 를 합친 라이브러리는 좌우로 밀어 전체 · 내 라이브러리 · Apple TV 를 바꾼다
         .swipeToPage($source, among: library.appleTV ? Source.allCases : [], offset: $pageOffset, turning: $pageTurning, distance: pageWidth)
         #if os(macOS)
-        .searchable(text: $filter, placement: .toolbar, prompt: "이 라이브러리에서 찾기")
+        .searchable(text: $filter, placement: .toolbar, prompt: "이 라이브러리에서 검색")
         #else
         // 처음에는 숨어 있다가 목록을 아래로 당기면 나온다 (폴더 화면과 같게)
-        .searchable(text: $filter, placement: .navigationBarDrawer, prompt: "이 라이브러리에서 찾기")
+        .searchable(text: $filter, placement: .navigationBarDrawer, prompt: "이 라이브러리에서 검색")
         #endif
         .onChange(of: sort) { _, new in UserDefaults.standard.set(new.rawValue, forKey: "librarySort." + library.id) }
         .onAppear { sort = UserDefaults.standard.string(forKey: "librarySort." + library.id).flatMap(Sort.init) ?? .name }
@@ -131,7 +131,7 @@ struct LibraryItemsView: View {
                 ContentUnavailableView {
                     Label("아직 작품이 없습니다", systemImage: library.symbol)
                 } description: {
-                    Text("라이브러리 폴더를 훑어 에이전트에게 작품을 물어봅니다.")
+                    Text("라이브러리 폴더를 훑어 에이전트에서 작품 정보를 가져옵니다.")
                 } actions: {
                     Button("지금 훑기") { scanner.scan(library) }
                 }
@@ -216,7 +216,7 @@ struct LibraryItemsView: View {
                     ProgressView(value: Double(progress.done), total: Double(progress.total))
                         .frame(maxWidth: 220)
                 }
-                Button("멈추기") { scanner.cancel(library.id) }
+                Button("중지") { scanner.cancel(library.id) }
                     .buttonStyle(.borderless)
             }
         } else if let error = scanner.errors[library.id] {
@@ -226,7 +226,7 @@ struct LibraryItemsView: View {
             Button {
                 showsUnmatched = true
             } label: {
-                Label("찾지 못한 파일 \(problems)개", systemImage: "questionmark.folder")
+                Label("매칭 실패 \(problems)개", systemImage: "questionmark.folder")
             }
             .buttonStyle(.bordered)
         }

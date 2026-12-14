@@ -31,7 +31,7 @@ final class WebDownloadSettings {
         panel.canCreateDirectories = true
         panel.directoryURL = folder
         panel.prompt = "선택"
-        panel.message = "웹에서 받은 영상을 저장할 폴더를 고르세요."
+        panel.message = "웹에서 다운로드한 영상을 저장할 폴더를 선택하세요."
         if panel.runModal() == .OK, let url = panel.url { folder = url }
     }
 

@@ -65,7 +65,7 @@ struct UpdateSection: View {
         } header: {
             Text("업데이트")
         } footer: {
-            Text("하루에 한 번 새 버전이 있는지 확인하고, 있으면 설치할지 묻습니다.")
+            Text("하루에 한 번 새 버전을 확인하고, 있으면 설치 여부를 묻습니다.")
         }
     }
 

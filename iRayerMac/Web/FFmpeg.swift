@@ -8,7 +8,7 @@ enum FFmpeg {
 
     struct Failure: LocalizedError {
         let message: String
-        var errorDescription: String? { "영상을 묶지 못했습니다: \(message)" }
+        var errorDescription: String? { "영상을 합치지 못했습니다: \(message)" }
     }
 
     /// 실행하고 끝날 때까지 기다린다 (취소하면 프로세스를 끈다)

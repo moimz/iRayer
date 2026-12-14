@@ -99,7 +99,7 @@ struct ResumeControls: View {
             HStack {
                 Button("처음부터 다시 보기", systemImage: "play.fill", action: restart)
                     .buttonStyle(.glassProminent)
-                iconButton("다 본 표시 지우기", systemImage: "arrow.counterclockwise", action: unwatch)
+                iconButton("시청 완료 표시 해제", systemImage: "arrow.counterclockwise", action: unwatch)
             }
             .controlSize(.large)
         } else if state.position > 0, state.duration > 0 {
@@ -110,7 +110,7 @@ struct ResumeControls: View {
                     Button("\(state.position.durationText)부터", systemImage: "play.fill", action: resume)
                         .buttonStyle(.glassProminent)
                     iconButton("처음부터", systemImage: "arrow.counterclockwise", action: restart)
-                    iconButton("다 본 것으로 표시", systemImage: "checkmark", action: markWatched)
+                    iconButton("시청 완료로 표시", systemImage: "checkmark", action: markWatched)
                 }
                 // 다른 버튼과 같은 보통 높이 (유리 버튼)
                 .controlSize(.large)

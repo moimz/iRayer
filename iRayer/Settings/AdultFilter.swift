@@ -74,7 +74,7 @@ extension View {
             guard let purpose else { return }
             asking.wrappedValue = nil
             let filter = AdultFilter.shared
-            AppLock.shared.askPIN(title: purpose == .create ? "성인 등급 숨기기 PIN 정하기" : "PIN 입력",
+            AppLock.shared.askPIN(title: purpose == .create ? "성인 등급 숨기기 PIN 설정" : "PIN 입력",
                                   creating: purpose == .create, length: purpose == .create ? 6 : filter.pinLength) { pin in
                 switch purpose {
                 case .create: filter.turnOn(pin: pin); return true
@@ -120,7 +120,7 @@ struct PINSheet: View {
     }
 
     var body: some View {
-        FormSheet(title: purpose == .create ? "PIN 정하기" : "PIN 입력",
+        FormSheet(title: purpose == .create ? "PIN 설정" : "PIN 입력",
                   confirmTitle: purpose == .create ? "켜기" : purpose == .unlock ? "끄기" : "확인",
                   confirmDisabled: !valid, macSize: CGSize(width: 360, height: 0)) {
             if onDone(pin) {
@@ -131,7 +131,7 @@ struct PINSheet: View {
             }
         } content: {
             Section {
-                SecureField("PIN (아무 글이나)", text: $pin)
+                SecureField("PIN (자유 입력)", text: $pin)
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
@@ -145,7 +145,7 @@ struct PINSheet: View {
                 if let message {
                     Text(message).foregroundStyle(.red)
                 } else {
-                    Text(purpose == .create ? "끌 때와 숨긴 폴더 설정을 바꿀 때 이 PIN 을 묻습니다. 이 기기에만 저장됩니다." : "성인 등급 숨기기를 켤 때 정한 PIN 을 넣으세요.")
+                    Text(purpose == .create ? "끄거나 숨긴 폴더 설정을 변경할 때 이 PIN 을 입력합니다. 이 기기에만 저장됩니다." : "성인 등급 숨기기를 켤 때 설정한 PIN 을 입력하세요.")
                 }
             }
         }

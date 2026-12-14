@@ -107,7 +107,7 @@ private struct PlaybackSettings: View {
             } header: {
                 Text("자막")
             } footer: {
-                Text("영상 안에 들어 있는 자막에는 다음에 여는 영상부터 적용됩니다.\n나눔글꼴 © NAVER Corporation, SIL Open Font License 1.1")
+                Text("내장 자막은 다음 영상부터 적용됩니다.\n나눔글꼴 © NAVER Corporation, SIL Open Font License 1.1")
             }
         }
         .formStyle(.grouped)

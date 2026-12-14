@@ -33,8 +33,8 @@ enum SyncCleanup {
         var errorDescription: String? {
             switch self {
             case .noLibrary: "이 기기에 라이브러리가 없어 확인할 수 없습니다."
-            case .notScanned(let name): "'\(name)' 라이브러리를 아직 다 훑지 않았습니다. 훑은 뒤에 다시 해 주세요."
-            case .scanning(let name): "'\(name)' 라이브러리를 훑는 중입니다. 끝난 뒤에 다시 해 주세요."
+            case .notScanned(let name): "'\(name)' 라이브러리를 아직 다 훑지 않았습니다. 훑은 뒤 다시 시도하세요."
+            case .scanning(let name): "'\(name)' 라이브러리를 훑는 중입니다. 완료 후 다시 시도하세요."
             }
         }
     }

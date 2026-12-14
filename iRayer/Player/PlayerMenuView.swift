@@ -97,7 +97,7 @@ struct PlayerMenuView: View {
             Section {
                 Toggle("디버그 정보 보기", isOn: Bindable(AppSettings.shared).playerDebugInfo)
             } footer: {
-                Text("재생 화면 아래쪽에 NAS 연결 수, 받는 속도, 버퍼, VLC 상태를 보여 줍니다.")
+                Text("재생 화면 하단에 NAS 연결 수·다운로드 속도·버퍼·VLC 상태를 표시합니다.")
             }
             #endif
         }

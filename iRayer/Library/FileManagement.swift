@@ -215,9 +215,9 @@ struct FileActionsPresentations: ViewModifier {
                 }
                 Button("취소", role: .cancel) {}
             } message: {
-                Text("둘 다 유지하면 새로 넣는 것의 이름 뒤에 (2) 처럼 번호를 붙입니다.")
+                Text("둘 다 유지하면 새 항목 이름 뒤에 (2) 처럼 번호를 붙입니다.")
             }
-            .alert("이름 바꾸기", isPresented: Binding(
+            .alert("이름 변경", isPresented: Binding(
                 get: { model.renaming != nil },
                 set: { if !$0 { model.renaming = nil } }
             )) {
@@ -271,23 +271,23 @@ struct FileActionsPresentations: ViewModifier {
                 set: { if !$0 { model.archiveChoice = nil } }
             ), presenting: model.archiveChoice) { request in
                 Button("취소", role: .cancel) {}
-                Button("압축 풀기") { Task { await model.proceed(model.with(request, .extract(deleteOriginal: false))) } }
-                Button("풀고 원본 삭제", role: .destructive) { Task { await model.proceed(model.with(request, .extract(deleteOriginal: true))) } }
+                Button("압축 해제") { Task { await model.proceed(model.with(request, .extract(deleteOriginal: false))) } }
+                Button("압축 해제 후 원본 삭제", role: .destructive) { Task { await model.proceed(model.with(request, .extract(deleteOriginal: true))) } }
                 if request.archive.entries.contains(where: \.isImage) {
                     Button("이미지만 이미지뷰어로 보기") { Task { await model.proceed(request) } }
                 }
             } message: { _ in
-                Text("압축 파일 이름으로 폴더를 만들어 그 안에 풉니다.")
+                Text("압축 파일 이름으로 폴더를 만들어 압축을 해제합니다.")
             }
-            .alert("'\(model.extractChoice?.file.name ?? "")' 압축 풀기", isPresented: Binding(
+            .alert("'\(model.extractChoice?.file.name ?? "")' 압축 해제", isPresented: Binding(
                 get: { model.extractChoice != nil },
                 set: { if !$0 { model.extractChoice = nil } }
             ), presenting: model.extractChoice) { request in
                 Button("취소", role: .cancel) {}
-                Button("압축 풀기") { Task { await model.proceed(model.with(request, .extract(deleteOriginal: false))) } }
-                Button("풀고 원본 삭제", role: .destructive) { Task { await model.proceed(model.with(request, .extract(deleteOriginal: true))) } }
+                Button("압축 해제") { Task { await model.proceed(model.with(request, .extract(deleteOriginal: false))) } }
+                Button("압축 해제 후 원본 삭제", role: .destructive) { Task { await model.proceed(model.with(request, .extract(deleteOriginal: true))) } }
             } message: { _ in
-                Text("압축 파일 이름으로 폴더를 만들어 그 안에 풉니다.")
+                Text("압축 파일 이름으로 폴더를 만들어 압축을 해제합니다.")
             }
             .alert("암호", isPresented: Binding(
                 get: { model.passwordRequest != nil },
@@ -302,7 +302,7 @@ struct FileActionsPresentations: ViewModifier {
             } message: {
                 Text("'\(model.passwordRequest?.file.name ?? "")'에 암호가 걸려 있습니다.")
             }
-            .alert("작업하지 못했습니다", isPresented: Binding(
+            .alert("작업 실패", isPresented: Binding(
                 get: { model.errorMessage != nil },
                 set: { if !$0 { model.errorMessage = nil } }
             )) {

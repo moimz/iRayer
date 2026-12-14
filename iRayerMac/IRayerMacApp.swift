@@ -148,8 +148,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let count = tabs.activeDownloads
         guard count > 0 else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "받는 중인 항목이 \(count)개 있습니다. 끌까요?"
-        alert.informativeText = "받기는 받던 곳까지 남아, 다음에 같은 영상을 받으면 이어 받습니다. 재생하며 받기는 받은 데까지 저장한 뒤 끕니다."
+        alert.messageText = "다운로드 중인 항목이 \(count)개 있습니다. 종료할까요?"
+        alert.informativeText = "다운로드는 진행된 부분까지 남아 다음에 이어서 다운로드합니다. 재생하며 다운로드는 진행된 부분까지 저장한 뒤 종료합니다."
         alert.addButton(withTitle: "끄기")
         alert.addButton(withTitle: "취소")
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }

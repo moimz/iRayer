@@ -31,7 +31,7 @@ struct LibraryView: View {
                                     Button("다시 훑기") { LibraryScanner.shared.scan(library) }
                                     Button("라이브러리 설정…") { editingLibrary = library }
                                     Divider()
-                                    Button("라이브러리 빼기…", role: .destructive) { removingLibrary = library }
+                                    Button("라이브러리 제거…", role: .destructive) { removingLibrary = library }
                                 }
                         }
                         .onMove { libraries.move(from: $0, to: $1) }
@@ -108,17 +108,17 @@ struct LibraryView: View {
         .modifier(ComicLauncherPresentations())
         .modifier(TextLauncherPresentations())
         .sheet(item: $editingLibrary) { LibraryAddView(library: $0) }
-        .alert("‘\(removingLibrary?.name ?? "")’ 라이브러리를 뺄까요?", isPresented: Binding(
+        .alert("‘\(removingLibrary?.name ?? "")’ 라이브러리를 제거할까요?", isPresented: Binding(
             get: { removingLibrary != nil },
             set: { if !$0 { removingLibrary = nil } }
         ), presenting: removingLibrary) { library in
             Button("취소", role: .cancel) {}
-            Button("빼기", role: .destructive) {
+            Button("제거", role: .destructive) {
                 if selection == .library(library.id) { selection = .location(.thisDevice) }
                 libraries.remove(library)
             }
         } message: { _ in
-            Text("받아 둔 작품 정보만 지웁니다. 저장소 안의 영상은 그대로입니다.")
+            Text("가져온 작품 정보만 삭제합니다. 저장소 안의 영상은 유지됩니다.")
         }
     }
 

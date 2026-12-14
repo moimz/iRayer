@@ -118,7 +118,7 @@ enum TextAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: "앱 따라감"
+        case .system: "앱 설정 따름"
         case .light: "밝게"
         case .dark: "어둡게"
         }

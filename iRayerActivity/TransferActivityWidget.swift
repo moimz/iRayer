@@ -82,7 +82,7 @@ private struct LockScreenView: View {
             AppLogo(size: 44)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(state.finished ? (state.isDownload ? "다운로드 끝" : "파일 작업 끝") : (state.isDownload ? "다운로드 중" : "파일 작업 중"))
+                    Text(state.finished ? (state.isDownload ? "다운로드 완료" : "파일 작업 완료") : (state.isDownload ? "다운로드 중" : "파일 작업 중"))
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Text(TransferActivityWidget.trailingText(state)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)

@@ -90,12 +90,12 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
                     }
                 }
             }
-            if lists.contains(where: { $0.list.hasDRM }) { return .fail("DRM 영상은 받을 수 없습니다") }
+            if lists.contains(where: { $0.list.hasDRM }) { return .fail("DRM 영상은 다운로드할 수 없습니다") }
             // 키 주소가 http(s) 가 아니면 표준 HLS 가 아니다
             if lists.contains(where: { $0.list.segments.contains { $0.key.map { !["http", "https"].contains($0.url.scheme ?? "") } ?? false } }) {
                 return .fail(Self.nonstandardMessage)
             }
-            if lists.contains(where: { $0.list.isLive }) { return .fail("라이브 방송은 아직 받을 수 없습니다") }
+            if lists.contains(where: { $0.list.isLive }) { return .fail("라이브 방송은 아직 다운로드할 수 없습니다") }
 
             // 2. 받던 것이 있으면 이어서
             let manager = FileManager.default
@@ -205,7 +205,7 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
 
             // 4. 묶기
             reporter.cancel()
-            await report(done: doneSegments, total: totalSegments, bytes: bytes, speed: 0, note: "영상 묶는 중")
+            await report(done: doneSegments, total: totalSegments, bytes: bytes, speed: 0, note: "영상 합치는 중")
             let output = folder.appending(path: "output.mp4")
             let made = try await FFmpeg.mux(tracks.map(\.file), to: output)
             return .done(made)
@@ -303,7 +303,7 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
         return data
     }
 
-    static let nonstandardMessage = "표준이 아닌 방식의 영상입니다 — 재생하며 받기로 받으세요"
+    static let nonstandardMessage = "표준이 아닌 방식의 영상입니다 — 재생하며 다운로드를 사용하세요"
 
     /// AES-128-CBC. padding 이 false 면 앞부분만 풀어 볼 때 (16바이트 배수)
     static func decrypt(_ data: Data, key: Data, iv: Data, padding: Bool = true) throws -> Data {

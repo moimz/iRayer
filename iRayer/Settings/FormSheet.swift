@@ -125,7 +125,7 @@ struct SettingsRow: View {
             if movable {
                 Image(systemName: "line.3.horizontal")
                     .foregroundStyle(.tertiary)
-                    .help("끌어서 순서 바꾸기")
+                    .help("드래그하여 순서 변경")
             }
         }
         .contentShape(.rect)

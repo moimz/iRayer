@@ -70,7 +70,7 @@ final class FileAssociation {
                 error = nil
             } catch {
                 // 사용자가 macOS 확인 창에서 취소한 경우도 여기로 온다
-                self.error = "‘.\(row.ext)’ 의 기본 앱을 바꾸지 못했습니다: \(error.localizedDescription)"
+                self.error = "‘.\(row.ext)’ 의 기본 앱을 변경하지 못했습니다: \(error.localizedDescription)"
             }
         }
     }
@@ -125,7 +125,7 @@ struct FileAssociationSettings: View {
                 if let error = model.error {
                     Text(error).foregroundStyle(.red)
                 } else {
-                    Text("켜면 Finder 에서 두 번 눌러 iRayer 로 엽니다. 바꿀 때마다 macOS 가 한 번 확인을 묻습니다. 끄면 iRayer 로 바꾸기 전 앱으로 되돌립니다. 같은 형식인 확장자(mpg·mpeg, m2ts·mts)는 함께 바뀝니다. 다음으로 열기에는 켜지 않아도 늘 iRayer 가 있습니다.")
+                    Text("켜면 Finder 에서 더블클릭 시 iRayer 로 엽니다. 변경할 때마다 macOS 가 확인을 요청합니다. 끄면 이전 앱으로 되돌립니다. 같은 형식의 확장자(mpg·mpeg, m2ts·mts)는 함께 변경됩니다. '다음으로 열기'에는 항상 iRayer 가 있습니다.")
                 }
             }
         }

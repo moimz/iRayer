@@ -44,6 +44,6 @@ extension VideoFile {
         let state = PlaybackStateStore.shared.state(for: stateKey)
         guard state.duration > 0, state.position > 0 else { return size.fileSizeText }
         let fraction = state.position / state.duration
-        return fraction >= 0.995 ? "다 읽음" : "\(Int(fraction * 100))%"
+        return fraction >= 0.995 ? "읽음" : "\(Int(fraction * 100))%"
     }
 }

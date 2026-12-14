@@ -14,7 +14,7 @@ struct MacOrganizeView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("폴더 정리").font(.title2.bold())
-                Text("에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 옮깁니다. 같은 이름의 자막도 함께 옮깁니다.")
+                Text("에이전트가 정한 위치(제목 (연도)/…, 시즌 폴더 …)와 다른 파일을 이동합니다. 같은 이름의 자막도 함께 이동합니다.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             .padding(20)
@@ -23,7 +23,7 @@ struct MacOrganizeView: View {
                 if let moves {
                     if moves.isEmpty {
                         ContentUnavailableView("정리할 파일이 없습니다", systemImage: "checkmark.circle",
-                                               description: Text("모든 파일이 정한 위치에 있습니다."))
+                                               description: Text("모든 파일이 지정된 위치에 있습니다."))
                             // 바뀜 (2026-11-29, 사용자: 한쪽으로 쏠림): 바깥 VStack 이 leading 이라 폭을 채워 가운데로
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
@@ -35,7 +35,7 @@ struct MacOrganizeView: View {
                         }
                     }
                 } else {
-                    ProgressView("옮길 파일을 찾는 중…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView("이동할 파일 확인 중…").frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -60,7 +60,7 @@ struct MacOrganizeView: View {
                     .keyboardShortcut(.cancelAction)
                     .disabled(running && done < (moves?.count ?? 0))
                 if let moves, !moves.isEmpty, !running {
-                    Button("\(moves.count)개 옮기기") { Task { await apply(moves) } }
+                    Button("\(moves.count)개 이동") { Task { await apply(moves) } }
                         .keyboardShortcut(.defaultAction)
                 }
             }

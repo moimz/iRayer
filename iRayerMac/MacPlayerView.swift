@@ -218,7 +218,7 @@ private struct ControlBar: View {
                 .disabled(queue.previous == nil)
             playButton
             Button { playback.step(forward: true) } label: { Image(systemName: "forward.end.fill") }
-                .help("다음 영상 (지금 영상은 다 본 것으로)")
+                .help("다음 영상 (현재 영상은 시청 완료로)")
                 .disabled(queue.next == nil)
         } else {
             playButton

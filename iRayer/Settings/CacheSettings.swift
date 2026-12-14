@@ -12,7 +12,7 @@ enum AppCache: CaseIterable, Identifiable {
         case .thumbnails: "영상 썸네일"
         case .covers: "만화책·폴더 표지"
         case .resumeFrames: "이어보기 장면"
-        case .rar: "받아 둔 RAR 만화책"
+        case .rar: "다운로드한 RAR 만화책"
         }
     }
 
@@ -91,7 +91,7 @@ struct CacheSections: View {
             } header: {
                 Text("캐시")
             } footer: {
-                Text("지워도 필요할 때 다시 만듭니다. 영상 썸네일을 비우면 검게 나온 썸네일도 새로 만듭니다. 받아 둔 RAR 은 다시 열 때 저장소에서 다시 받습니다.")
+                Text("삭제해도 필요할 때 다시 만듭니다. 영상 썸네일을 비우면 검게 나온 썸네일도 다시 만듭니다. 다운로드한 RAR 은 다시 열 때 저장소에서 다시 가져옵니다.")
             }
 
             Section {
@@ -104,7 +104,7 @@ struct CacheSections: View {
                             }
                         }
                     } message: {
-                        Text("위 항목과 함께 포스터·인물 사진도 지웁니다. 포스터는 화면에 나올 때 다시 받습니다.")
+                        Text("위 항목과 함께 포스터·인물 사진도 삭제합니다. 포스터는 화면에 표시될 때 다시 가져옵니다.")
                     }
                     // 크기는 이 줄이 나타날 때 잰다 (칸에 붙이면 줄마다 붙는다)
                     .task { await measure() }

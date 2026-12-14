@@ -55,7 +55,7 @@ final class WebDownloadStatus {
         for (key, var entry) in saved {
             if entry.active {
                 entry.active = false
-                entry.status = "앱을 꺼서 멈춤"
+                entry.status = "앱 종료로 중지됨"
                 interrupted.insert(key)
             }
             history[key] = entry
@@ -143,7 +143,7 @@ final class WebDownloadStatus {
         for tab in WebTabs.shared.tabs where tab.capture.state != .off {
             let capture = tab.capture
             let key = "\(macID)/capture-\(ObjectIdentifier(capture).hashValue)"
-            var entry = Entry(macID: macID, macName: macName, title: capture.title.isEmpty ? "재생하며 받기" : capture.title,
+            var entry = Entry(macID: macID, macName: macName, title: capture.title.isEmpty ? "재생하며 다운로드" : capture.title,
                               type: "capture", status: Self.status(capture), fraction: Self.fraction(capture), active: capture.isOn,
                               since: since(key))
             // 바뀜 (2026-11-09, 사용자): 폰 막대에 빈 곳이 보이게 길이·빈 구간도 (저장한 뒤에는 플레이어가 없어 마지막에 본 길이)
@@ -160,8 +160,8 @@ final class WebDownloadStatus {
 
     private static func status(_ item: WebDownloads.Item) -> String {
         switch item.state {
-        case .running: item.note ?? "받는 중"
-        case .retrying: "다시 시도하는 중"
+        case .running: item.note ?? "다운로드 중"
+        case .retrying: "재시도 중"
         case .stopped: "멈춤"
         case .done: "완료"
         case .failed(let message): "실패: \(message)"
@@ -173,9 +173,9 @@ final class WebDownloadStatus {
         let gaps = holes > 0 ? " (빈 구간 \(holes)개)" : ""
         switch capture.state {
         case .off: return ""
-        case .waiting: return "재생을 기다리는 중"
-        case .capturing: return (capture.fillingGaps ? "빈 구간 채우는 중" : "받는 중") + gaps
-        case .saving: return "영상 묶는 중"
+        case .waiting: return "재생 대기 중"
+        case .capturing: return (capture.fillingGaps ? "빈 구간 채우는 중" : "다운로드 중") + gaps
+        case .saving: return "영상 합치는 중"
         case .saved: return "완료" + gaps
         case .failed(let message): return "실패: \(message)"
         }

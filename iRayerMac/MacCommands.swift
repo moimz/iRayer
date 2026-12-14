@@ -11,7 +11,7 @@ struct MacCommands: Commands {
         let _ = { [openWindow] in AppDelegate.openLibrary = { openWindow(id: "library") } }()
         // 보기 메뉴: 지금 화면을 다시 읽는다 (맥은 당겨서 새로 고침이 없다)
         CommandGroup(before: .toolbar) {
-            Button("새로 고침") { RefreshSignal.shared.send() }
+            Button("새로고침") { RefreshSignal.shared.send() }
                 .keyboardShortcut("r")
             Divider()
         }

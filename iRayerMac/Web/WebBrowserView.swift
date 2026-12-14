@@ -27,7 +27,7 @@ struct WebBrowserView: View {
                 if browser.url == nil {
                     // 아직 아무 페이지도 열지 않았을 때
                     ContentUnavailableView("웹 탐색", systemImage: "globe",
-                                           description: Text("위 주소칸에 주소나 검색어를 입력하세요."))
+                                           description: Text("위 주소창에 주소나 검색어를 입력하세요."))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.background)
                 }
@@ -93,7 +93,7 @@ struct WebBrowserView: View {
                             .help(browser.isMuted ? "이 탭 소리 켜기" : "이 탭 소리 끄기")
                     }
                     Button("이동", systemImage: "arrow.right") { address.submit() }
-                        .help("주소칸에 쓴 곳으로 이동")
+                        .help("주소창의 주소로 이동")
                 }
                 ToolbarSpacer(.flexible)
                 // 바뀜 (2026-11-08, 사용자): 새로고침은 뺌 (이동 단추를 다시 누르면 된다), 감지된 영상은 사이드바 그림 대신 영상 그림, 그 옆에 설정
@@ -105,20 +105,20 @@ struct WebBrowserView: View {
                         .help(showsSettings ? "설정 닫기" : "웹 탐색 설정")
                 }
             }
-            .confirmationDialog("재생하며 받는 중입니다", isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
+            .confirmationDialog("재생하며 다운로드 중입니다", isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
                                 titleVisibility: .visible, presenting: closing) { target in
-                Button("받은 데까지 저장하고 닫기") {
+                Button("다운로드한 부분까지 저장 후 닫기") {
                     tabs.tabs.first { $0.id == target.tab }?.capture.stop(save: true)
                     finishClose(target)
                 }
-                Button("버리고 닫기", role: .destructive) {
+                Button("저장하지 않고 닫기", role: .destructive) {
                     tabs.tabs.first { $0.id == target.tab }?.capture.stop(save: false)
                     finishClose(target)
                 }
                 Button("취소", role: .cancel) {}
             } message: { target in
-                Text(target.closesTab ? "탭을 닫으면 재생하며 받기가 끝납니다. 받기 단추로 받는 파일은 계속 받습니다."
-                     : "사이트를 닫으면 재생하며 받기가 끝납니다. 받기 단추로 받는 파일은 계속 받습니다.")
+                Text(target.closesTab ? "탭을 닫으면 재생하며 다운로드가 종료됩니다. 다운로드 버튼으로 받는 파일은 계속 다운로드됩니다."
+                     : "사이트를 닫으면 재생하며 다운로드가 종료됩니다. 다운로드 버튼으로 받는 파일은 계속 다운로드됩니다.")
             }
             .navigationTitle(browser.title ?? "웹 탐색")
     }
@@ -164,7 +164,7 @@ struct WebBrowserView: View {
     /// 주소칸 왼쪽 단추: 페이지가 없으면 즐겨찾기 목록, 있으면 추가(☆)·빼기(★)
     private var leadingSaved: Bool { bookmarks.bookmark(for: browser.url) != nil }
     private var leadingTitle: String {
-        browser.url == nil ? "즐겨찾기 목록" : (leadingSaved ? "즐겨찾기에서 빼기" : "즐겨찾기에 추가")
+        browser.url == nil ? "즐겨찾기 목록" : (leadingSaved ? "즐겨찾기에서 제거" : "즐겨찾기에 추가")
     }
     private var leadingSymbol: String {
         browser.url == nil ? "book" : (leadingSaved ? "star.fill" : "star")
@@ -210,7 +210,7 @@ private struct BookmarkList: View {
         Group {
             if bookmarks.items.isEmpty {
                 ContentUnavailableView("즐겨찾기 없음", systemImage: "star",
-                                       description: Text("도구 막대의 ☆ 로 지금 사이트를 추가하세요."))
+                                       description: Text("도구 막대의 ☆ 로 현재 사이트를 추가하세요."))
                     .frame(width: 280, height: 180)
             } else {
                 ScrollView {
@@ -295,7 +295,7 @@ private struct WebSettingsPanel: View {
             } header: {
                 Text("보기")
             } footer: {
-                Text("소리는 탭마다 꺼진 채로 시작합니다. 주소칸 옆 단추로 켭니다.")
+                Text("소리는 탭마다 꺼진 상태로 시작합니다. 주소창 옆 버튼으로 켤 수 있습니다.")
             }
             Section {
                 if bookmarks.items.isEmpty {
@@ -309,7 +309,7 @@ private struct WebSettingsPanel: View {
             } header: {
                 Text("즐겨찾기")
             } footer: {
-                Text("이름을 고치고 Return. 끌어서 순서를 바꿉니다. iCloud 로 다른 기기와 같이 씁니다.")
+                Text("이름을 수정하고 Return 을 누르세요. 드래그하여 순서를 변경합니다. iCloud 로 다른 기기와 동기화됩니다.")
             }
             AdBlockQuickSection()
             RemoteControlSection()
@@ -328,10 +328,10 @@ private struct BookmarkRow: View {
                 .labelsHidden()
                 .onSubmit { WebBookmarks.shared.rename(item.id, to: title) }
                 .help(item.url)
-            Button("지우기", systemImage: "trash", role: .destructive) { WebBookmarks.shared.remove(item.id) }
+            Button("삭제", systemImage: "trash", role: .destructive) { WebBookmarks.shared.remove(item.id) }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
-                .help("즐겨찾기에서 지우기")
+                .help("즐겨찾기에서 삭제")
         }
         .onAppear { title = item.title }
         .onChange(of: item.title) { title = item.title }
@@ -345,7 +345,7 @@ struct WebDownloadFolderSection: View {
     @State private var settings = WebDownloadSettings.shared
 
     var body: some View {
-        Section("받기") {
+        Section("다운로드") {
             LabeledContent("저장 위치") {
                 HStack(spacing: 8) {
                     Text(settings.displayPath)
@@ -370,10 +370,10 @@ struct AdBlockQuickSection: View {
         Section {
             Toggle("광고 차단", isOn: Binding(get: { adBlock.enabled }, set: { adBlock.update(enabled: $0) }))
             // 바뀜 (2026-11-12, 사용자)
-            Toggle("팝업 막기", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
-                .help("스크립트가 연 팝업은 열지 않고, 페이지에는 열린 것처럼 가짜 창을 돌려줍니다")
-            Toggle("누르지 않은 이동은 묻기", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
-                .help("누르지 않았는데 페이지가 다른 곳으로 가려 하면 묻습니다. 폰에서 원격으로 연 탭은 묻지 않습니다")
+            Toggle("팝업 차단", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
+                .help("스크립트 팝업은 열지 않고 가짜 창을 돌려줍니다")
+            Toggle("클릭 없는 이동 확인", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
+                .help("클릭하지 않았는데 다른 페이지로 이동하려 하면 확인합니다. 폰에서 원격으로 연 탭은 제외합니다")
             LabeledContent(adBlock.error != nil ? "규칙에 문제 있음" : "규칙 \(adBlock.compiledCount)개") {
                 Button("규칙 편집…") { editingAdBlock = true }
             }
@@ -400,7 +400,7 @@ struct RemoteControlSection: View {
             Toggle("원격 제어", isOn: $remoteEnabled)
                 .onChange(of: remoteEnabled) { MacRemoteHost.shared.setEnabled(remoteEnabled) }
         } footer: {
-            Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 받고, 열린 탭을 보고 닫을 수 있습니다.")
+            Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 다운로드하고, 열린 탭을 확인하거나 닫을 수 있습니다.")
         }
     }
 }
@@ -423,7 +423,7 @@ private struct DetectedPanel: View {
             ScrollView {
                 if browser.detected.isEmpty {
                     ContentUnavailableView("감지된 영상 없음", systemImage: "film.stack",
-                                           description: Text(browser.watchesRequests ? "페이지에서 영상을 재생하면 여기에 나타납니다."
+                                           description: Text(browser.watchesRequests ? "페이지에서 영상을 재생하면 여기에 표시됩니다."
                                                              : "이 macOS 에서는 요청 감지를 쓸 수 없습니다."))
                         .padding(.top, 40)
                 } else {
@@ -537,9 +537,9 @@ private struct CaptureSection: View {
         Section {
             switch capture.state {
             case .off:
-                Button("재생하며 받기 시작", systemImage: "record.circle") { capture.start() }
+                Button("재생하며 다운로드 시작", systemImage: "record.circle") { capture.start() }
                     .disabled(browser.url == nil)
-                    .help("받기 단추로 안 받아지는 영상용: 지금 자리부터 재생되는 그대로 모으고, 앞부분은 끝까지 받은 뒤 채워 저장합니다")
+                    .help("다운로드 버튼으로 받을 수 없는 영상용: 현재 위치부터 재생하며 저장하고, 앞부분은 끝까지 받은 뒤 채워 저장합니다")
             case .waiting:
                 Label("페이지에서 영상을 재생하세요", systemImage: "play.circle")
                     .foregroundStyle(.secondary)
@@ -554,18 +554,18 @@ private struct CaptureSection: View {
                 // 바뀜 (2026-11-07): "받은 곳"(끊김 없이 받은 데까지)도 뺌 — 빈 구간 목록으로 보고, 채우기는 앱이 하거나 목록을 눌러 옮긴다 (사용자)
                 gapsRows(capture.holes)
                 // 바뀜 (2026-11-07): 다른 값처럼 오른쪽 끝 글자 + 작은 화살표 (버튼 모양이라 줄이 안 맞아 보였다, 사용자)
-                LabeledContent("받기 속도") {
+                LabeledContent("다운로드 속도") {
                     Menu {
-                        Picker("받기 속도", selection: $capture.speed) {
+                        Picker("다운로드 속도", selection: $capture.speed) {
                             ForEach(WebCapture.speeds, id: \.self) { speed in
-                                Text(speed == 1 ? "1배 (재생대로)" : "\(speed.formatted())배").tag(speed)
+                                Text(speed == 1 ? "1배 (재생 속도)" : "\(speed.formatted())배").tag(speed)
                             }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
                     } label: {
                         HStack(spacing: 3) {
-                            Text(capture.speed == 1 ? "1배 (재생대로)" : "\(capture.speed.formatted())배")
+                            Text(capture.speed == 1 ? "1배 (재생 속도)" : "\(capture.speed.formatted())배")
                             Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
                         }
                         .foregroundStyle(.secondary)
@@ -574,7 +574,7 @@ private struct CaptureSection: View {
                     .buttonStyle(.plain)
                     .fixedSize()
                 }
-                .help("재생 시간보다 몇 배 빨리 미리 받을지 (화면 재생 속도는 그대로). 너무 높이면 사이트가 막거나 화질이 낮아질 수 있습니다.")
+                .help("재생 속도 대비 미리 다운로드할 배수입니다 (화면 재생 속도는 그대로). 너무 높으면 사이트가 차단하거나 화질이 낮아질 수 있습니다.")
                 // 바뀜 (2026-11-08): 로딩이 멈추면 몇 초 뒤 건너뛸지 (사용자)
                 // 바뀜 (2026-11-09, 사용자): 이름 "로딩 멈춤 감지" → "재생 오류 대기", 아래에 자동 새로고침 켜고 끄기
                 LabeledContent("재생 오류 대기") {
@@ -597,11 +597,11 @@ private struct CaptureSection: View {
                     .buttonStyle(.plain)
                     .fixedSize()
                 }
-                .help("재생 중인데 이 시간 넘게 화면이 멈춰 있으면(로딩이 안 끝남) 5초 건너뛰어 계속 받습니다. 건너뛴 곳은 끝까지 받은 뒤 다시 가 봅니다.")
+                .help("재생 중 이 시간 넘게 화면이 멈추면(로딩 지연) 5초 건너뛰어 계속 다운로드합니다. 건너뛴 구간은 끝까지 다운로드한 뒤 다시 채웁니다.")
                 Toggle("재생 오류 시 자동 새로고침", isOn: $capture.autoReload)
                     .toggleStyle(.switch)
                     .controlSize(.small)
-                    .help("건너뛰어도 곧 또 멈추기를 3번 하면 페이지를 새로고침해 받은 끝부터 이어 받습니다 (3분에 한 번까지). 끝까지 받은 뒤 빈 구간이 안 채워지면 저장하기 전에 한 번 새로고침하고 다시 가 봅니다.")
+                    .help("건너뛴 뒤에도 3번 연속 멈추면 페이지를 새로고침해 이어서 다운로드합니다 (3분에 한 번까지). 끝까지 다운로드한 뒤 빈 구간이 남으면 저장 전에 한 번 새로고침해 다시 채웁니다.")
                 // 바뀜 (2026-11-08, 사용자): 영상·소리를 한 줄로 "영상/소리  1.0 GB / 100 MB" (소리가 따로 없으면 영상만)
                 if !capture.tracks.isEmpty {
                     let sizes = [true, false].compactMap { video -> String? in
@@ -613,7 +613,7 @@ private struct CaptureSection: View {
                         Text(sizes.joined(separator: " / "))
                             .monospacedDigit()
                     }
-                    .help("받은 양 (앞뒤로 오가 다시 받은 것도 포함, 저장할 때 겹친 것은 뺍니다)")
+                    .help("다운로드한 양 (다시 받은 부분 포함, 저장 시 겹친 부분 제외)")
                 }
                 // 바뀜 (2026-11-08, 사용자): 맨 아래 경과 시간 — 실제로 받기 시작한(첫 조각이 들어온) 뒤 흐른 시간
                 if let receivedSince = capture.receivedSince {
@@ -624,14 +624,14 @@ private struct CaptureSection: View {
                 }
                 HStack {
                     Button("여기까지 저장") { capture.stop(save: true) }
-                        .help("재생한 데까지만 저장합니다 (끝까지 재생하면 저절로 저장됩니다)")
+                        .help("재생한 부분까지 저장합니다 (끝까지 재생하면 자동 저장)")
                         .buttonStyle(.borderedProminent)
                     Button("취소", role: .cancel) { capture.stop(save: false) }
                 }
             case .saving:
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("영상 묶는 중")
+                    Text("영상 합치는 중")
                 }
             case .saved(let files):
                 Label(files.count == 1 ? "저장했습니다" : "\(files.count)개 저장했습니다", systemImage: "checkmark.circle")
@@ -646,7 +646,7 @@ private struct CaptureSection: View {
                 Button("닫기") { capture.reset() }
             }
         } header: {
-            Text("재생하며 받기")
+            Text("재생하며 다운로드")
         }
         // 바뀜 (2026-11-08, 사용자): 시작 단추 아래 긴 설명(footer)은 뺌 — 단추 도움말로
     }
@@ -694,8 +694,8 @@ private struct DetectedRow: View {
         if let quality = media.quality { parts.append(quality) }
         if let size = media.size { parts.append(ByteCountFormatter.string(fromByteCount: size, countStyle: .file)) }
         if let unsupported = media.unsupported { parts.append(unsupported) }
-        if media.needsCapture { parts.append("비표준 · 재생하며 받기") }
-        if media.kind == .dash || media.kind == .mse, media.unsupported == nil { parts.append("재생하며 받기") }
+        if media.needsCapture { parts.append("비표준 · 재생하며 다운로드") }
+        if media.kind == .dash || media.kind == .mse, media.unsupported == nil { parts.append("재생하며 다운로드") }
         if let host = media.url.host() { parts.append(host) }
 
         return parts.joined(separator: " · ")

@@ -33,13 +33,13 @@ struct AboutView: View {
                     item("FFmpeg (LGPL 2.1)", "파일 앱 썸네일 확장", "https://ffmpeg.org")
                     #endif
                     #if os(macOS)
-                    item("FFmpeg (LGPL 2.1)", "웹에서 받은 영상 조각 묶기", "https://ffmpeg.org")
+                    item("FFmpeg (LGPL 2.1)", "웹 다운로드 영상 조각 합치기", "https://ffmpeg.org")
                     item("Sparkle (MIT)", "자동 업데이트", "https://sparkle-project.org")
                     // 바뀜 (2026-11-25, 사용자: QuickLook Video 흡수): Finder 미리보기 확장
                     item("QuickLook Video (GPL 2.0 이상)", "Finder 미리보기 확장, Jonathan Harris", "https://github.com/Marginal/QuickLookVideo")
                     #endif
                     item("AMSMB2 · libsmb2 (LGPL 2.1)", "SMB 공유 폴더 접속", "https://github.com/amosavian/AMSMB2")
-                    item("Unrar.swift (MIT) · UnRAR (UnRAR 라이선스)", "RAR 만화 압축 풀기", "https://github.com/mtgto/Unrar.swift")
+                    item("Unrar.swift (MIT) · UnRAR (UnRAR 라이선스)", "RAR 만화 압축 해제", "https://github.com/mtgto/Unrar.swift")
                     item("나눔글꼴 · 마루부리 (SIL OFL 1.1)", "자막·텍스트 뷰어 글꼴, 네이버", "https://hangeul.naver.com")
                     Text("LGPL 라이브러리는 앱 안에 따로 된 프레임워크·실행 파일로 들어 있어 바꿔 넣을 수 있고, 소스는 각 주소에서 받을 수 있습니다. iRayer 코드는 MIT 라이선스입니다.")
                         .padding(.top, 2)

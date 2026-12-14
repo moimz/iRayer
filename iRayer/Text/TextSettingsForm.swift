@@ -29,7 +29,7 @@ struct TextStyleSection: View {
         } header: {
             FormHeader("보기", isFirst: isFirst)
         } footer: {
-            Text("이 기기의 모든 텍스트 파일에 씁니다.")
+            Text("이 기기의 모든 텍스트 파일에 적용됩니다.")
         }
     }
 }
@@ -88,7 +88,7 @@ struct TextSettingsForm: View {
             } header: {
                 FormHeader("이 파일", isFirst: true)
             } footer: {
-                Text("글자가 깨져 보이면 인코딩을 바꿔 보세요.")
+                Text("글자가 깨지면 인코딩을 변경해 보세요.")
             }
             TextStyleSection()
         }

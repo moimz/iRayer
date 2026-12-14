@@ -31,13 +31,13 @@ struct AgentSection: View {
                     Button("취소", role: .cancel) {}
                     Button("삭제", role: .destructive) { store.remove(agent) }
                 } message: { _ in
-                    Text("이 에이전트를 쓰는 라이브러리에서도 빠집니다.")
+                    Text("이 에이전트를 사용하는 라이브러리에서도 제거됩니다.")
                 }
         } header: {
             Text("에이전트")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("라이브러리의 영상이 무슨 작품인지 에이전트에게 물어봐서 포스터·줄거리·출연진을 받고 폴더를 정리합니다.")
+                Text("에이전트는 라이브러리 영상의 작품 정보(포스터·줄거리·출연진)를 가져오고 폴더를 정리합니다.")
                 Button("사용자 정의 에이전트 규약 보기") { showsProtocol = true }
                     #if os(macOS)
                     .buttonStyle(.link)
@@ -92,7 +92,7 @@ private struct AgentEditView: View {
                         .autocorrectionDisabled()
                         #endif
                 }
-                SecureField("API 키", text: $key, prompt: Text(record == nil ? (tmdb ? "TMDB API 키 또는 읽기 토큰" : "에이전트에서 정한 키") : "바꾸지 않으려면 비워 두세요"))
+                SecureField("API 키", text: $key, prompt: Text(record == nil ? (tmdb ? "TMDB API 키 또는 읽기 토큰" : "에이전트에서 발급한 키") : "변경하지 않으려면 비워 두세요"))
             } header: {
                 #if os(macOS)
                 Text(title)
@@ -101,9 +101,9 @@ private struct AgentEditView: View {
                 if let errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
                 } else if tmdb {
-                    Text("themoviedb.org 의 계정 설정 → API 에서 받은 키를 넣으세요. 영화·TV 시리즈를 TMDB 에서 직접 찾습니다.")
+                    Text("themoviedb.org 계정 설정 › API 에서 발급받은 키를 입력하세요. 영화·TV 시리즈를 TMDB 에서 직접 검색합니다.")
                 } else {
-                    Text("에이전트의 기본 주소입니다. 추가하면 에이전트에게 이름과 받는 종류를 물어봅니다. 집 안에서만 쓰는 에이전트는 키 없이도 될 수 있습니다.")
+                    Text("에이전트 기본 주소입니다. 추가하면 에이전트의 이름과 지원 종류를 확인합니다. 내부망 전용 에이전트는 키 없이 사용할 수 있습니다.")
                 }
             }
         }

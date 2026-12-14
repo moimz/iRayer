@@ -80,8 +80,8 @@ struct HomeView: View {
             .navigationTitle("홈")
             .overlay {
                 if recent.isEmpty && continueItems.isEmpty && libraries.libraries.isEmpty {
-                    ContentUnavailableView("홈에 보일 것이 없습니다", systemImage: "house",
-                                           description: Text("설정 → 라이브러리에서 라이브러리를 추가하세요."))
+                    ContentUnavailableView("홈에 표시할 항목이 없습니다", systemImage: "house",
+                                           description: Text("설정 › 라이브러리에서 라이브러리를 추가하세요."))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -225,9 +225,9 @@ struct HomeView: View {
                             ContinueGoMenu(item: item)
                             // 바뀜 (2026-11-11, 사용자): 다 본 것으로 표시 (시리즈면 이 자리에 다음 화가 나온다)
                             if case .watching(let entry, _) = item {
-                                Button("다 본 것으로 표시", systemImage: "checkmark") { LibraryData.markWatched(entry.file) }
+                                Button("시청 완료로 표시", systemImage: "checkmark") { LibraryData.markWatched(entry.file) }
                             }
-                            Button("이어보기에서 빼기", systemImage: "minus.circle") { watch.remove(item.entry.id) }
+                            Button("이어보기에서 제거", systemImage: "minus.circle") { watch.remove(item.entry.id) }
                             if case .reading(let entry) = item { ReadingRecordMenu(file: entry.file) }
                         }
                 }
@@ -456,7 +456,7 @@ extension HomeView {
             } else {
                 let file = item.entry.file
                 let folder = file.url.deletingLastPathComponent()
-                Button("폴더로 가기", systemImage: "folder") {
+                Button("폴더로 이동", systemImage: "folder") {
                     history?.path.append(FolderRoute(url: folder, title: folder.lastPathComponent.removingPercentEncoding ?? folder.lastPathComponent,
                                                      serverID: file.serverID))
                 }

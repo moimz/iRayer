@@ -448,7 +448,7 @@ final class WebDownloads {
                 if (error as NSError).code == NSURLErrorCancelled { return session.finishTasksAndInvalidate() }
                 outcome = .retry(error.localizedDescription)
             } else if let total, written < total {
-                outcome = .retry("다 받기 전에 끊겼습니다")
+                outcome = .retry("다운로드 완료 전에 연결이 끊겼습니다")
             } else {
                 outcome = .done(partial)
             }

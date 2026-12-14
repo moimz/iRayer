@@ -144,7 +144,7 @@ struct ComicLauncherPresentations: ViewModifier {
                         ProgressView(value: downloading.fraction)
                             .progressViewStyle(.circular)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("RAR 받는 중 \(Int(downloading.fraction * 100))%").font(.footnote.weight(.semibold))
+                            Text("RAR 다운로드 중 \(Int(downloading.fraction * 100))%").font(.footnote.weight(.semibold))
                             Text(downloading.name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }

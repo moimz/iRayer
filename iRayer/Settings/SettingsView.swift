@@ -76,11 +76,11 @@ private struct GeneralSettingsPage: View {
             AdultFilterSection(asking: $askingPIN)
             // 다운로드·파일 작업 (2026-12-12, 사용자): 하는 동안 앱을 나가도 계속
             Section {
-                Toggle("백그라운드에서 계속하기", isOn: $settings.downloadInBackground)
+                Toggle("백그라운드 실행", isOn: $settings.downloadInBackground)
             } header: {
                 Text("다운로드·파일 작업")
             } footer: {
-                Text("다운로드와 서버로 올리고 받는 파일 작업(복사·이동, 서버의 압축 풀기)을 하는 동안 앱을 나가거나 화면을 꺼도 계속합니다. 그동안만 위치를 가장 낮은 정확도로 켜 두며(위치 값은 쓰지 않습니다) 상태 막대에 위치 표시가 보입니다. 진행은 다이내믹 아일랜드·잠금 화면에 보입니다. 끄면 앱을 나간 뒤 잠시 뒤에 멈추고, 다운로드는 앱으로 돌아오면 이어 받습니다.")
+                Text("다운로드와 서버 파일 작업(복사·이동·압축 해제) 중에 앱을 나가거나 화면을 꺼도 계속 진행합니다. 진행 중에만 위치 서비스를 가장 낮은 정확도로 사용하며, 위치 정보는 사용하지 않습니다. 진행 상황은 다이내믹 아일랜드·잠금 화면에 표시됩니다. 끄면 앱을 나간 뒤 잠시 후 중지되고, 다운로드는 앱으로 돌아오면 이어서 진행합니다.")
             }
         }
         .navigationTitle("일반")
@@ -114,7 +114,7 @@ private struct PlaybackSettingsPage: View {
                 Text("재생")
             } footer: {
                 if isPhone {
-                    Text("켜면 기본 크기의 영상이 다이내믹 아일랜드에 가리지 않게 안쪽에 맞춥니다. 화면 가운데를 두 번 탭하거나 벌려 확대하면 화면 전체를 씁니다.")
+                    Text("켜면 영상이 다이내믹 아일랜드에 가려지지 않도록 안쪽에 맞춥니다. 두 번 탭하거나 확대하면 전체 화면을 사용합니다.")
                 }
             }
 
@@ -133,14 +133,14 @@ private struct PlaybackSettingsPage: View {
                 VStack(alignment: .leading) {
                     LabeledContent("탐색 감도", value: "1pt 당 \(settings.seekSecondsPerPoint.formatted(.number.precision(.fractionLength(2))))초")
                     Slider(value: $settings.seekSecondsPerPoint, in: 0.02...1, step: 0.01)
-                    Text("화면을 좌우로 끌어 탐색할 때 손가락 1pt 에 움직일 시간.")
+                    Text("좌우로 드래그하여 탐색할 때 1pt 당 이동 시간입니다.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading) {
                     LabeledContent("제스처 방향 판단 거리", value: "\(Int(settings.gestureDecisionDistance))pt")
                     Slider(value: $settings.gestureDecisionDistance, in: 5...60, step: 5)
-                    Text("화면을 끌 때 이만큼 움직인 뒤 가로(탐색)·세로(밝기·볼륨) 중 더 많이 간 쪽으로 정합니다. 짧으면 반응이 빠르고, 길면 방향이 덜 헷갈립니다.")
+                    Text("드래그 방향(가로: 탐색, 세로: 밝기·볼륨)을 판단하는 거리입니다. 짧으면 반응이 빠르고, 길면 방향 판단이 정확합니다.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -174,7 +174,7 @@ private struct WebSettingsPage: View {
 
             // 맥에서 받기가 끝나면 이 기기에 알림 (2026-11-12, 사용자)
             Section {
-                Toggle("맥 받기 알림", isOn: Binding(get: { noticeOn }, set: { on in
+                Toggle("맥 다운로드 알림", isOn: Binding(get: { noticeOn }, set: { on in
                     noticeOn = on
                     Task { noticeError = await Notice.setEnabled(on) }
                 }))
@@ -182,7 +182,7 @@ private struct WebSettingsPage: View {
             } header: {
                 Text("알림")
             } footer: {
-                Text("맥 웹 탐색에서 받기·재생하며 받기가 끝나거나 실패하면 알립니다. 켜고 끄면 같은 iCloud 의 아이폰·아이패드 모두에 적용되고, 이 기기만 끄려면 iOS 설정 › 알림 › iRayer.")
+                Text("맥 웹 탐색의 다운로드가 완료되거나 실패하면 알립니다. 같은 iCloud 의 아이폰·아이패드 모두에 적용되며, 이 기기만 끄려면 iOS 설정 › 알림 › iRayer 에서 끄세요.")
             }
         }
         .navigationTitle("웹 탐색")
@@ -232,7 +232,7 @@ struct SubtitleSettingsView: View {
                         Slider(value: $settings.subtitleScale, in: 0.6...1.6, step: 0.05)
                     }
                 } footer: {
-                    Text("가로 화면 기준이며, 세로 화면에서는 70% 크기로 보입니다. 영상 안에 들어 있는 자막에는 다음에 여는 영상부터 적용됩니다.\n\n나눔글꼴 © NAVER Corporation, SIL Open Font License 1.1")
+                    Text("가로 화면 기준이며, 세로 화면에서는 70% 크기로 표시됩니다. 내장 자막은 다음 영상부터 적용됩니다.\n\n나눔글꼴 © NAVER Corporation, SIL Open Font License 1.1")
                 }
             }
         }

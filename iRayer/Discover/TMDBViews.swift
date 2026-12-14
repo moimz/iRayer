@@ -15,8 +15,8 @@ struct TMDBSections: View {
                 Text("TMDB")
             } footer: {
                 Text(settings.isEnabled && !settings.isConfigured
-                     ? "아래에 키를 넣으면 검색에 \"다른 곳에서 찾기\"가 나옵니다."
-                     : "켜면 검색 결과 아래에 \"다른 곳에서 찾기\"(TMDB 작품 정보와 볼 수 있는 곳)가 나옵니다.")
+                     ? "아래에 키를 입력하면 검색에 \"다른 곳에서 검색\"이 표시됩니다."
+                     : "켜면 검색 결과 아래에 \"다른 곳에서 검색\"(TMDB 작품 정보와 볼 수 있는 곳)이 표시됩니다.")
             }
 
             Section {
@@ -24,7 +24,7 @@ struct TMDBSections: View {
                     Label("키 발급받기", systemImage: "key")
                 }
             } footer: {
-                Text("TMDB 에 가입한 뒤 설정 > API 에서 개인용 키를 받습니다. 받은 키를 아래에 붙여 넣으세요.")
+                Text("TMDB 가입 후 설정 › API 에서 개인용 키를 발급받아 아래에 입력하세요.")
             }
 
             Section {
@@ -58,7 +58,7 @@ struct TMDBSections: View {
                 if case .failure(let error) = checkResult {
                     Text(error.localizedDescription).foregroundStyle(.red)
                 } else {
-                    Text("둘 중 하나만 있어도 됩니다 (토큰을 먼저 씁니다). 이 기기 키체인에만 저장됩니다.")
+                    Text("둘 중 하나만 입력해도 됩니다 (토큰 우선). 이 기기 키체인에만 저장됩니다.")
                 }
             }
 
@@ -193,7 +193,7 @@ struct TMDBDetailSheet: View {
                 }
                 .padding()
             }
-            .navigationTitle("다른 곳에서 찾기")
+            .navigationTitle("다른 곳에서 검색")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .closeBar) {

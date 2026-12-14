@@ -40,8 +40,8 @@ struct UnmatchedView: View {
                 }
                 .id(selected.id)
             } else {
-                ContentUnavailableView("파일을 고르세요", systemImage: "questionmark.folder",
-                                       description: Text("왼쪽에서 파일을 고르면 작품을 검색해 직접 정할 수 있습니다."))
+                ContentUnavailableView("파일을 선택하세요", systemImage: "questionmark.folder",
+                                       description: Text("왼쪽에서 파일을 선택하면 작품을 검색해 직접 지정할 수 있습니다."))
             }
         }
         .toolbar {
@@ -273,7 +273,7 @@ private struct BatchMatchSheet: View {
                         rowView($row)
                     }
                 } header: {
-                    Text(isSeries ? "체크한 파일을 이 작품의 회차로 매칭합니다. 회차가 틀리면 고치세요." : "체크한 파일을 이 작품으로 매칭합니다.")
+                    Text(isSeries ? "체크한 파일을 이 작품의 회차로 매칭합니다. 회차가 다르면 수정하세요." : "체크한 파일을 이 작품으로 매칭합니다.")
                         .textCase(nil)
                 } footer: {
                     if !failures.isEmpty {
@@ -393,7 +393,7 @@ private struct BatchMatchSheet: View {
                 if result.matched == true {
                     try LibraryData.saveMatch(result, file: row.file, agentID: agent.id)
                 } else {
-                    failures.append("\(row.file.name): " + (result.reason == "NO_EPISODE" ? "시즌·회차를 넣으세요." : "매칭하지 못했습니다."))
+                    failures.append("\(row.file.name): " + (result.reason == "NO_EPISODE" ? "시즌·회차를 입력하세요." : "매칭하지 못했습니다."))
                 }
             } catch {
                 failures.append("\(row.file.name): \(error.localizedDescription)")

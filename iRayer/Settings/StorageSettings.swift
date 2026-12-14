@@ -27,12 +27,12 @@ struct StorageSection: View {
                     Button("취소", role: .cancel) {}
                     Button("삭제", role: .destructive) { locations.remove(server) }
                 } message: { _ in
-                    Text("이 저장소의 라이브러리와 폴더도 함께 빠집니다. 저장소 안의 영상은 지워지지 않습니다.")
+                    Text("이 저장소의 라이브러리와 폴더도 함께 제거됩니다. 저장소 안의 영상은 삭제되지 않습니다.")
                 }
         } header: {
             Text("저장소")
         } footer: {
-            Text("라이브러리와 폴더는 여기 등록한 저장소에서 고릅니다. 저장소를 삭제해도 안의 영상은 지워지지 않습니다.")
+            Text("라이브러리와 폴더는 여기 등록한 저장소에서 선택합니다. 저장소를 삭제해도 영상은 삭제되지 않습니다.")
         }
     }
 

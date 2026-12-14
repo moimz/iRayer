@@ -520,7 +520,7 @@ struct ComicReaderView: View {
                     .help("보기 설정")
                     .popover(isPresented: Binding(get: { reader.showsSettings }, set: { reader.showsSettings = $0 }), arrowEdge: .bottom) {
                         ComicSettingsForm(settings: reader.settings, set: { reader.set($0, $1) },
-                                          spreadNote: "창이 가로로 넓으면 두 쪽을 펼쳐 보여줍니다.")
+                                          spreadNote: "창이 가로로 넓으면 두 쪽을 펼쳐 표시합니다.")
                             .font(.body) // 바뀜 (2026-11-08): 위 막대 단추 글자(15pt 굵게)를 물려받아 설정 글자가 컸다 (사용자)
                             .frame(width: 320, height: 320)
                     }
