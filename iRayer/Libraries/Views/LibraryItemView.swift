@@ -470,8 +470,7 @@ struct LibraryItemView: View {
                 ForEach(items) { item in
                     let current = item.key == itemKey
                     NavigationLink(value: BrowseItemRoute(libraryID: item.libraryID, key: item.key)) {
-                        LibraryPosterCard(title: item.title, subtitle: item.year.map(String.init) ?? "", poster: item.poster,
-                                          badges: item.appleTV ? ["appletv.fill"] : [])
+                        ItemPosterCard(item: item)  // 바뀜 (2026-12-14): 시간·화질·편수도 (카드가 구함)
                             .frame(width: ShelfSize.poster(sizeClass))
                             .overlay(alignment: .top) {
                                 if current {

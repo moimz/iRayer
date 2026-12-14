@@ -136,6 +136,19 @@ enum LibraryData {
         return files
     }
 
+    /// 모든 라이브러리의 작품마다 파일 (라이브러리 ID, 파일 정보 키, 크기). 포스터 카드가 재생 시간·화질을 스스로 구하게 (2026-12-14 사용자)
+    static func allItemFiles() -> [String: [(libraryID: String, key: String?, size: Int64)]] {
+        let rows = (try? database.query(
+            "SELECT library_id, item_key, hash, size FROM files WHERE status = 'matched' AND item_key IS NOT NULL")) ?? []
+        var files: [String: [(libraryID: String, key: String?, size: Int64)]] = [:]
+        for row in rows {
+            guard let item = row.string("item_key") else { continue }
+            let size = row.int64("size") ?? 0
+            files[item, default: []].append((row.string("library_id") ?? "", row.string("hash").map { "#\($0)|\(size)" }, size))
+        }
+        return files
+    }
+
     /// 작품마다 파일 이름 (모든 라이브러리, 검색 화면이 파일명으로도 작품을 찾게, 2026-12-14 사용자)
     static func itemFileNames() -> [String: [String]] {
         let rows = (try? database.query("SELECT item_key, path FROM files WHERE status = 'matched' AND item_key IS NOT NULL")) ?? []

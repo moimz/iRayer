@@ -165,8 +165,8 @@ struct LibraryItemsView: View {
         LazyVGrid(columns: posterColumns(sizeClass), alignment: .leading, spacing: 22) {
             ForEach(shown) { item in
                 NavigationLink(value: BrowseItemRoute(libraryID: library.id, key: item.key)) {
-                    LibraryPosterCard(title: item.title, subtitle: subtitle(item), poster: item.poster,
-                                      badges: library.appleTV ? item.sourceBadges : [], quality: quality(item))
+                    // 바뀜 (2026-12-14): 카드가 연도·시간·화질·편수를 스스로 구한다 (다른 화면과 같게)
+                    ItemPosterCard(item: item, badges: library.appleTV ? item.sourceBadges : [])
                 }
                 .buttonStyle(.plain)
             }
@@ -348,26 +348,15 @@ struct LibraryItemsView: View {
         }
     }
 
-    private func subtitle(_ item: LibraryData.ItemSummary) -> String {
-        var parts: [String] = []
-        if let year = item.year { parts.append(String(year)) }
-        if item.isSeries { parts.append("\(item.files)편") }
-        // 재생 시간 (파일 정보를 다 읽은 작품만: 여러 파일이면 합, 시리즈는 모든 회차 합, 2026-12-14 사용자)
-        if let total = totalDuration(item) { parts.append(Self.totalTimeText(total)) }
-        return parts.joined(separator: " · ")
-    }
-
     /// 영화의 화질: 파일이 여럿이면 가장 좋은 것 (시리즈는 회차마다 달라 없음)
     private func quality(_ item: LibraryData.ItemSummary) -> FileInfo.Quality? {
         guard !item.isSeries else { return nil }
-        return (itemFiles[item.key] ?? []).compactMap { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.quality } }.max()
+        return FileInfoStore.bestQuality((itemFiles[item.key] ?? []).map(\.key))
     }
 
     /// 작품의 재생 시간 (파일 정보를 다 읽었을 때만, 여러 파일이면 합)
     private func totalDuration(_ item: LibraryData.ItemSummary) -> Double? {
-        let durations = (itemFiles[item.key] ?? []).map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
-        guard !durations.isEmpty, durations.allSatisfy({ $0 > 0 }) else { return nil }
-        return durations.reduce(0, +)
+        FileInfoStore.totalDuration((itemFiles[item.key] ?? []).map(\.key))
     }
 
     private func reload() {
@@ -386,6 +375,8 @@ struct LibraryPosterCard: View {
     var badges: [String] = []
     /// 포스터 오른쪽 위 화질 뱃지 (영화만, 2026-12-14 사용자: 4K 만 강조, SD·HD·FHD 는 같은 모양)
     var quality: FileInfo.Quality? = nil
+    /// 시리즈 편수: 포스터 오른쪽 위 뱃지 (화질 뱃지 자리, 2026-12-14 사용자: 폰에서 보조 줄이 줄바꿈돼서 포스터 안으로)
+    var episodes: Int? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -405,13 +396,14 @@ struct LibraryPosterCard: View {
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay(alignment: .topTrailing) {
                     if let quality { QualityBadge(quality: quality).padding(6) }
+                    else if let episodes { PosterBadge(text: "\(episodes)편").padding(6) }
                 }
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
             // 제목은 한 줄 (길면 1.0 처럼 흐른다): 두 줄이면 연도 줄과 떨어져 보인다
             MarqueeText(text: title).font(PosterCardFont.title(sizeClass))
             if !subtitle.isEmpty || !badges.isEmpty {
                 HStack(spacing: 6) {
-                    Text(subtitle)
+                    Text(subtitle).lineLimit(1)
                     Spacer(minLength: 0)
                     ForEach(badges, id: \.self) { Image(systemName: $0) }
                 }
@@ -436,6 +428,20 @@ struct QualityBadge: View {
             .padding(.vertical, 2)
             .background(strong ? Color.white : Color.black.opacity(0.55), in: .rect(cornerRadius: 4))
             .shadow(color: .black.opacity(strong ? 0.35 : 0), radius: 2)
+    }
+}
+
+/// 포스터 안 작은 뱃지 (시리즈 편수): 화질 뱃지의 SD·HD·FHD 와 같은 모양
+struct PosterBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Color.black.opacity(0.55), in: .rect(cornerRadius: 4))
     }
 }
 

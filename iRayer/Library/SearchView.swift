@@ -222,8 +222,7 @@ struct SearchView: View {
                     LazyVGrid(columns: posterColumns(sizeClass), alignment: .leading, spacing: 22) {
                         ForEach(items) { item in
                             NavigationLink(value: BrowseItemRoute(libraryID: item.libraryID, key: item.key)) {
-                                LibraryPosterCard(title: item.title, subtitle: item.year.map(String.init) ?? "", poster: item.poster,
-                                                  badges: item.appleTV ? ["appletv.fill"] : [])
+                                ItemPosterCard(item: item)  // 바뀜 (2026-12-14): 시간·화질·편수도 (카드가 구함)
                             }
                             .buttonStyle(.plain)
                         }

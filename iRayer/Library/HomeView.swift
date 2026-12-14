@@ -43,9 +43,7 @@ struct HomeView: View {
                         self.shelf("최근 추가된 \(shelf.library.name)") {
                             ForEach(shelf.items) { item in
                                 NavigationLink(value: BrowseItemRoute(libraryID: item.libraryID, key: item.key)) {
-                                    LibraryPosterCard(title: item.title, subtitle: [item.year.map(String.init), item.isSeries ? "\(item.files)편" : nil]
-                                                        .compactMap { $0 }.joined(separator: " · "), poster: item.poster,
-                                                      badges: item.appleTV ? ["appletv.fill"] : [])
+                                    ItemPosterCard(item: item)  // 바뀜 (2026-12-14): 시간·화질·편수도 (카드가 구함)
                                         .frame(width: posterWidth)
                                 }
                                 .buttonStyle(.plain)
