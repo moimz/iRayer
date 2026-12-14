@@ -133,7 +133,8 @@ final class FileInfoStore {
 
     /// 재생 상태에만 있던 해상도·코덱·길이를 파일 정보로 (없는 것만, 켤 때마다 — 다른 기기 옛 앱이 올린 것도)
     private func migrateFromPlayback() {
-        for key in PlaybackStateStore.shared.keys where key.hasPrefix("#") && infos[key] == nil {
+        // 바뀜 (2026-12-14): "이름|크기" 키(해시 없이 폴더에서 본 파일)도 — 플레이어가 그 키로 파일 정보를 쓰므로
+        for key in PlaybackStateStore.shared.keys where infos[key] == nil {
             guard var info = Self.fromPlayback(PlaybackStateStore.shared.state(for: key)) else { continue }
             info.updatedAt = PlaybackStateStore.shared.state(for: key).updatedAt
             infos[key] = info
