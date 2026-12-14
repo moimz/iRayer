@@ -304,14 +304,25 @@ final class SyncEngine {
         let names = Set(missing.keys).union(retry)
         guard !names.isEmpty else { return }
         if !retry.isEmpty { SyncLog.write("앱 판이 바뀌어 못 읽었던 \(retry.count)개를 다시 받음 (빌드 \(Self.build)): \(retry.sorted().prefix(10).joined(separator: ", "))") }
-        let ids = names.map { CKRecord.ID(recordName: $0, zoneID: zoneID) }
-        guard let results = try? await database.records(for: ids) else { return }
-        for (id, result) in results {
-            switch result {
-            case .success(let record): unapplied[record.recordID] = record
-            // 서버에서 지워졌으면 더 볼 것 없다
-            case .failure(let error as CKError) where error.code == .unknownItem: state.unreadable?[id.recordName] = nil
-            case .failure: break
+        // 바뀜 (2026-12-14): 200개씩 나눠 받는다. 한 번에 수백 개를 넘게 달라면 CloudKit 이 요청 전체를 거절해(limitExceeded)
+        //   아무것도 받지 못했다 (아이폰이 옛 판일 때 받은 파일 정보 1,400여 개가 앱을 올린 뒤에도 안 들어오던 것, 사용자)
+        let ids = names.sorted().map { CKRecord.ID(recordName: $0, zoneID: zoneID) }
+        for start in stride(from: 0, to: ids.count, by: 200) {
+            let chunk = Array(ids[start..<min(start + 200, ids.count)])
+            let results: [CKRecord.ID: Result<CKRecord, Error>]
+            do {
+                results = try await database.records(for: chunk)
+            } catch {
+                SyncLog.write("다시 받기 실패 (\(chunk.count)개): \(error.localizedDescription)")
+                continue
+            }
+            for (id, result) in results {
+                switch result {
+                case .success(let record): unapplied[record.recordID] = record
+                // 서버에서 지워졌으면 더 볼 것 없다
+                case .failure(let error as CKError) where error.code == .unknownItem: state.unreadable?[id.recordName] = nil
+                case .failure: break
+                }
             }
         }
         // 못 읽었던 것은 다시 적용해 본다 (또 못 읽으면 unreadable 에 남는다)
