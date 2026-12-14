@@ -121,17 +121,30 @@ enum LibraryData {
     }
 
     /// 라이브러리 작품마다 매칭된 파일 (키 "#해시|크기", 크기) — 라이브러리 화면 맨 아래 합계 (2026-12-14 사용자)
-    static func itemFiles(in libraryID: String) -> [String: [(key: String?, size: Int64)]] {
+    /// 바뀜 (2026-12-14): 파일 이름도 (이 라이브러리에서 검색이 파일명으로도 찾게, 사용자)
+    static func itemFiles(in libraryID: String) -> [String: [(key: String?, size: Int64, name: String)]] {
         let rows = (try? database.query(
-            "SELECT item_key, hash, size FROM files WHERE library_id = ? AND status = 'matched' AND item_key IS NOT NULL",
+            "SELECT item_key, hash, size, path FROM files WHERE library_id = ? AND status = 'matched' AND item_key IS NOT NULL",
             [.text(libraryID)])) ?? []
-        var files: [String: [(key: String?, size: Int64)]] = [:]
+        var files: [String: [(key: String?, size: Int64, name: String)]] = [:]
         for row in rows {
             guard let item = row.string("item_key") else { continue }
             let size = row.int64("size") ?? 0
-            files[item, default: []].append((row.string("hash").map { "#\($0)|\(size)" }, size))
+            let name = ((row.string("path") ?? "") as NSString).lastPathComponent
+            files[item, default: []].append((row.string("hash").map { "#\($0)|\(size)" }, size, name))
         }
         return files
+    }
+
+    /// 작품마다 파일 이름 (모든 라이브러리, 검색 화면이 파일명으로도 작품을 찾게, 2026-12-14 사용자)
+    static func itemFileNames() -> [String: [String]] {
+        let rows = (try? database.query("SELECT item_key, path FROM files WHERE status = 'matched' AND item_key IS NOT NULL")) ?? []
+        var names: [String: [String]] = [:]
+        for row in rows {
+            guard let item = row.string("item_key"), let path = row.string("path") else { continue }
+            names[item, default: []].append((path as NSString).lastPathComponent)
+        }
+        return names
     }
 
     // MARK: - 둘러보기 (모든 라이브러리)

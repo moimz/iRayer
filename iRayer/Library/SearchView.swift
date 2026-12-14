@@ -9,6 +9,8 @@ struct SearchView: View {
     @State private var people: [LibraryData.PersonSummary] = []
     /// 라이브러리 작품·인물 전체 (화면을 열 때와 훑기가 끝날 때 다시 읽는다)
     @State private var catalog: (items: [LibraryData.ItemSummary], people: [LibraryData.PersonSummary]) = ([], [])
+    /// 작품마다 파일 이름 (파일명으로도 작품을 찾는다, 2026-12-14 사용자)
+    @State private var fileNames: [String: [String]] = [:]
     @State private var searching = false
     @State private var index = MediaIndex.shared
     @State private var tmdb = TMDBSettings.shared
@@ -128,6 +130,7 @@ struct SearchView: View {
             }
             .task(id: LibraryScanner.shared.revision) {
                 catalog = LibraryData.searchCatalog()
+                fileNames = LibraryData.itemFileNames()
                 await search(query)
             }
             .task {
@@ -367,6 +370,7 @@ struct SearchView: View {
         defer { searching = false }
         items = catalog.items.filter { item in
             KoreanIndex.matches(term, in: item.title) || item.titleOrigin.map { KoreanIndex.matches(term, in: $0) } == true
+                || (fileNames[item.key] ?? []).contains { KoreanIndex.matches(term, in: $0) }
         }
         people = Array(catalog.people.filter { KoreanIndex.filter(term, $0.name, $0.nameOrigin) }.prefix(30))
         files = index.search(term)

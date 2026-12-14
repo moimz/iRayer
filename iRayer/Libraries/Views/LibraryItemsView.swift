@@ -7,7 +7,7 @@ struct LibraryItemsView: View {
     @State private var items: [LibraryData.ItemSummary] = []
     @State private var counts: [String: Int] = [:]
     /// 작품마다 파일 (맨 아래 합계: 용량·재생 시간)
-    @State private var itemFiles: [String: [(key: String?, size: Int64)]] = [:]
+    @State private var itemFiles: [String: [(key: String?, size: Int64, name: String)]] = [:]
     @State private var showsUnmatched = false
     /// 폴더 정리 묻기 (맥): 옮길 파일, 이미 물어본 파일
     @State private var asksOrganize = false
@@ -81,7 +81,9 @@ struct LibraryItemsView: View {
     private func shownItems(_ source: Source) -> [LibraryData.ItemSummary] {
         let query = filter.trimmingCharacters(in: .whitespaces)
         let found = items.filter(source.includes).filter { item in
+            // 바뀜 (2026-12-14, 사용자): 파일명으로도 (예: mkv)
             query.isEmpty || KoreanIndex.matches(query, in: item.title) || item.titleOrigin.map { KoreanIndex.matches(query, in: $0) } == true
+                || (itemFiles[item.key] ?? []).contains { KoreanIndex.matches(query, in: $0.name) }
         }
         switch sort {
         case .name: return found
