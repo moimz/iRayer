@@ -19,6 +19,8 @@ struct LibraryItemsView: View {
     /// 이 라이브러리 안에서 찾기 (제목·원제, 초성)
     @State private var filter = ""
     @State private var sort = Sort.name
+    /// 화질 필터 (영화만, 2026-12-14 사용자: 저화질을 찾아 바꾸려고)
+    @State private var qualityFilter = QualityFilter.all
     /// 좌우로 미는 중인 거리와 한 화면 폭 (미는 동안 옆 보기의 격자가 따라 들어온다)
     @State private var pageOffset: CGFloat = 0
     @State private var pageWidth: CGFloat = 0
@@ -84,7 +86,7 @@ struct LibraryItemsView: View {
             // 바뀜 (2026-12-14, 사용자): 파일명으로도 (예: mkv)
             query.isEmpty || KoreanIndex.matches(query, in: item.title) || item.titleOrigin.map { KoreanIndex.matches(query, in: $0) } == true
                 || (itemFiles[item.key] ?? []).contains { KoreanIndex.matches(query, in: $0.name) }
-        }
+        }.filter { qualityFilter == .all || qualityFilter.includes(quality($0)) }
         switch sort {
         case .name: return found
         case .added: return found.sorted { ($0.added ?? .distantPast) > ($1.added ?? .distantPast) }
@@ -164,7 +166,7 @@ struct LibraryItemsView: View {
             ForEach(shown) { item in
                 NavigationLink(value: BrowseItemRoute(libraryID: library.id, key: item.key)) {
                     LibraryPosterCard(title: item.title, subtitle: subtitle(item), poster: item.poster,
-                                      badges: library.appleTV ? item.sourceBadges : [])
+                                      badges: library.appleTV ? item.sourceBadges : [], quality: quality(item))
                 }
                 .buttonStyle(.plain)
             }
@@ -241,8 +243,40 @@ struct LibraryItemsView: View {
                 ForEach(Sort.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.inline)
+            Picker("화질", selection: $qualityFilter) {
+                ForEach(QualityFilter.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
         }
         .help("정렬")
+    }
+
+    /// 화질 필터 (영화만 해당, 고르면 시리즈는 빠진다)
+    enum QualityFilter: CaseIterable {
+        case all, uhd, fhd, hd, sd, belowFHD
+
+        var title: String {
+            switch self {
+            case .all: "모든 화질"
+            case .uhd: "4K"
+            case .fhd: "FHD"
+            case .hd: "HD"
+            case .sd: "SD"
+            case .belowFHD: "FHD 미만 (HD·SD)"
+            }
+        }
+
+        func includes(_ quality: FileInfo.Quality?) -> Bool {
+            guard let quality else { return false }
+            return switch self {
+            case .all: true
+            case .uhd: quality == .uhd
+            case .fhd: quality == .fhd
+            case .hd: quality == .hd
+            case .sd: quality == .sd
+            case .belowFHD: quality < .fhd
+            }
+        }
     }
 
     /// 작품 정렬 (라이브러리마다 기억)
@@ -309,6 +343,12 @@ struct LibraryItemsView: View {
         return parts.joined(separator: " · ")
     }
 
+    /// 영화의 화질: 파일이 여럿이면 가장 좋은 것 (시리즈는 회차마다 달라 없음)
+    private func quality(_ item: LibraryData.ItemSummary) -> FileInfo.Quality? {
+        guard !item.isSeries else { return nil }
+        return (itemFiles[item.key] ?? []).compactMap { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.quality } }.max()
+    }
+
     /// 작품의 재생 시간 (파일 정보를 다 읽었을 때만, 여러 파일이면 합)
     private func totalDuration(_ item: LibraryData.ItemSummary) -> Double? {
         let durations = (itemFiles[item.key] ?? []).map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
@@ -330,6 +370,8 @@ struct LibraryPosterCard: View {
     let poster: String?
     /// 연도 줄 끝에 붙는 작은 아이콘 (어디에 있는 작품인지)
     var badges: [String] = []
+    /// 포스터 오른쪽 위 화질 뱃지 (영화만, 2026-12-14 사용자: 4K 만 강조, SD·HD·FHD 는 같은 모양)
+    var quality: FileInfo.Quality? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -347,6 +389,9 @@ struct LibraryPosterCard: View {
                     }
                 }
                 .clipShape(.rect(cornerRadius: 8))
+                .overlay(alignment: .topTrailing) {
+                    if let quality { QualityBadge(quality: quality).padding(6) }
+                }
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
             // 제목은 한 줄 (길면 1.0 처럼 흐른다): 두 줄이면 연도 줄과 떨어져 보인다
             MarqueeText(text: title).font(PosterCardFont.title(sizeClass))
@@ -361,6 +406,22 @@ struct LibraryPosterCard: View {
             }
         }
         .contentShape(.rect)
+    }
+}
+
+/// 화질 뱃지: 4K 는 흰 바탕에 검은 굵은 글씨로 눈에 띄게, 나머지는 어두운 반투명 바탕에 흰 글씨
+struct QualityBadge: View {
+    let quality: FileInfo.Quality
+
+    var body: some View {
+        let strong = quality == .uhd
+        Text(quality.label)
+            .font(.caption2.weight(strong ? .heavy : .semibold))
+            .foregroundStyle(strong ? Color.black : Color.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(strong ? Color.white : Color.black.opacity(0.55), in: .rect(cornerRadius: 4))
+            .shadow(color: .black.opacity(strong ? 0.35 : 0), radius: 2)
     }
 }
 

@@ -33,6 +33,31 @@ nonisolated struct FileInfo: Codable, Equatable, Sendable {
     var played = false
     var updatedAt = Date.now
 
+    /// 화질 등급 (라이브러리 포스터 뱃지·화질 필터, 2026-12-14 사용자). 파일 줄의 해상도와 같은 기준 (가로·세로 중 큰 쪽)
+    nonisolated enum Quality: Int, Comparable, CaseIterable, Sendable {
+        case sd = 1, hd, fhd, uhd
+
+        var label: String {
+            switch self {
+            case .sd: "SD"
+            case .hd: "HD"
+            case .fhd: "FHD"
+            case .uhd: "4K"
+            }
+        }
+
+        static func < (a: Quality, b: Quality) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    var quality: Quality? {
+        let w = width ?? 0, h = height ?? 0
+        guard w > 0 || h > 0 else { return nil }
+        if w >= 3800 || h >= 2100 { return .uhd }
+        if w >= 1900 || h >= 1060 { return .fhd }
+        if w >= 1260 || h >= 700 { return .hd }
+        return .sd
+    }
+
     /// 기본 오디오 트랙 (기본 표시가 있는 것, 없으면 첫 트랙)
     var mainAudio: Track? { audio.first { $0.isDefault == true } ?? audio.first }
 
