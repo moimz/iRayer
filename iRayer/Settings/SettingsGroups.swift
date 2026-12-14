@@ -205,6 +205,9 @@ private struct DownloadsListContent: View {
         @State private var downloads = Downloads.shared
 
         var body: some View {
+            // 바뀜 (2026-12-14, 사용자): 왼쪽에 작품 포스터
+            HStack(spacing: 12) {
+            DownloadPoster(hash: job.video.hash, size: job.video.size)
             VStack(alignment: .leading, spacing: 6) {
                 Text(job.video.title).lineLimit(1)
                 if let failure = job.failure {
@@ -216,6 +219,7 @@ private struct DownloadsListContent: View {
                 } else {
                     Text("대기 중 · \(job.video.size.fileSizeText)").font(.caption).foregroundStyle(.secondary)
                 }
+            }
             }
             .padding(.vertical, 2)
         }
@@ -251,10 +255,15 @@ private struct DownloadsListContent: View {
         }
 
         private var label: some View {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(record.title ?? (record.path as NSString).lastPathComponent).lineLimit(1)
-                Text("\(record.size.fileSizeText) · \((record.path as NSString).lastPathComponent)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            // 바뀜 (2026-12-14, 사용자): 왼쪽에 작품 포스터
+            HStack(spacing: 12) {
+                DownloadPoster(hash: record.hash, size: record.size)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.title ?? (record.path as NSString).lastPathComponent).lineLimit(1)
+                    Text("\(record.size.fileSizeText) · \((record.path as NSString).lastPathComponent)")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
+                Spacer(minLength: 0)
             }
             .padding(.vertical, 2)
         }
@@ -294,5 +303,27 @@ private struct SyncCleanupButton: View {
         } message: {
             Text(message ?? "")
         }
+    }
+}
+
+/// 다운로드 줄 왼쪽의 작은 포스터 (2:3). 라이브러리에서 작품을 못 찾으면 필름 그림
+private struct DownloadPoster: View {
+    let hash: String?
+    let size: Int64
+    @State private var poster: String?
+
+    var body: some View {
+        Color.clear
+            .frame(width: 40, height: 60)
+            .background(.quaternary)
+            .overlay {
+                if let url = poster.flatMap(URL.init(string:)) {
+                    CachedImage(url: url)
+                } else {
+                    Image(systemName: "film").foregroundStyle(.tertiary)
+                }
+            }
+            .clipShape(.rect(cornerRadius: 4))
+            .task(id: hash) { poster = hash.flatMap { LibraryData.poster(ofHash: $0, size: size) } }
     }
 }

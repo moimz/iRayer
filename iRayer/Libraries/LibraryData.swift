@@ -527,6 +527,14 @@ enum LibraryData {
             """, [.text(personKey)])) ?? [])
     }
 
+    /// 파일(해시+크기)이 든 작품의 포스터 (다운로드 목록 줄, 2026-12-14 사용자)
+    static func poster(ofHash hash: String, size: Int64) -> String? {
+        let row = try? database.first(
+            "SELECT i.poster FROM files f JOIN items i ON i.key = f.item_key WHERE f.hash = ? AND f.size = ? AND i.poster IS NOT NULL LIMIT 1",
+            [.text(hash), .int(size)])
+        return row?.string("poster")
+    }
+
     static func item(_ key: String) -> ItemDetail? {
         guard let row = try? database.first("SELECT * FROM items WHERE key = ?", [.text(key)]),
               let agentID = row.string("agent_id"), let id = row.string("id"), let title = row.string("title") else { return nil }
