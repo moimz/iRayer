@@ -134,22 +134,6 @@ final class PlaybackStateStore {
         }
     }
 
-    /// 임시 (2026-12-14, 사용자: 한 번 돌리고 뺀다): 파일 정보로 옮긴 해상도·코덱(media)을 재생 상태에서 지운다 (iCloud 에서도).
-    /// 바꾼 시각(updatedAt)은 그대로 둔다
-    func stripMovedMedia() {
-        var count = 0
-        for (key, state) in states where state.media != nil && FileInfoStore.shared.has(key) {
-            var state = state
-            state.media = nil
-            states[key] = state
-            entry(key).value = state
-            save(key)
-            SyncEngine.shared.changed(Self.syncKind, key: key)
-            count += 1
-        }
-        SyncLog.write("재생 상태의 media 지움 \(count)개")
-    }
-
     fileprivate func entry(_ key: String) -> Entry {
         if let entry = entries[key] { return entry }
         let entry = Entry(states[key] ?? VideoPlaybackState())
