@@ -31,6 +31,8 @@ nonisolated struct FileInfo: Codable, Equatable, Sendable {
     var interleaveSkew: Double?
     /// 재생해서 확인한 값인지 (훑을 때 읽은 값은 TS 길이처럼 대략일 수 있다)
     var played = false
+    /// 훑을 때 머리글을 읽어 본 적이 있는지 (못 읽는 형식도 true — 훑을 때마다 다시 읽지 않게, 2026-12-14)
+    var probed: Bool?
     var updatedAt = Date.now
 
     /// 화질 등급 (라이브러리 포스터 뱃지·화질 필터, 2026-12-14 사용자). 파일 줄의 해상도와 같은 기준 (가로·세로 중 큰 쪽)
@@ -108,10 +110,25 @@ final class FileInfoStore {
 
     var keys: [String] { Array(infos.keys) }
 
-    /// 훑을 때 읽은 정보 저장 (이미 있으면 그대로)
+    /// 훑을 때 읽어야 하는지: 정보가 없거나, 해상도·코덱·오디오를 모르는데 아직 읽어 본 적 없는 것
+    /// 바뀜 (2026-12-14): 예전 재생 기록에서 길이만 옮겨 온 정보(아이폰 427개)는 있어도 다시 읽는다
+    ///   (재생 상태의 media 를 맥이 지운 뒤에 옮겨 길이만 남았고, 맥 것과 시각이 같아 동기화로도 바뀌지 않았다 — 사용자)
+    func needsProbe(_ key: String) -> Bool {
+        guard let info = infos[key] else { return true }
+        return info.probed != true && (info.width ?? 0) == 0 && info.videoCodec == nil && info.audio.isEmpty
+    }
+
+    /// 훑을 때 읽은 정보 저장 (이미 해상도 등이 있으면 그대로, 길이만 있던 것은 읽은 값을 합친다)
     func saveProbed(_ info: FileInfo, for key: String) {
-        guard infos[key] == nil else { return }
-        set(info, for: key)
+        guard needsProbe(key) else { return }
+        var merged = info
+        merged.probed = true
+        if let old = infos[key] {
+            merged.played = old.played
+            merged.duration = old.played ? (old.duration ?? info.duration) : (info.duration ?? old.duration)
+            merged.interleaveSkew = old.interleaveSkew
+        }
+        set(merged, for: key)
     }
 
     /// 재생할 때 알아낸 정보로 고친다

@@ -267,7 +267,7 @@ final class LibraryScanner {
 
     /// 파일 정보 읽어 두기 (이미 있으면 그대로: 다른 기기가 읽었거나 재생해서 잰 것)
     static func probe(key: String, url: URL, size: Int64, serverID: UUID?, head: Data, tail: Data) async {
-        guard !FileInfoStore.shared.has(key) else { return }
+        guard FileInfoStore.shared.needsProbe(key) else { return }
         let read = FileHasher.reader(url, serverID: serverID)
         let name = url.lastPathComponent
         let info = await Task.detached(priority: .utility) {
@@ -290,7 +290,7 @@ final class LibraryScanner {
         let pending = found.compactMap { file -> (Found, String)? in
             guard let hash = hashes[file.folderID + "\n" + file.path] else { return nil }
             let key = "#\(hash)|\(file.size)"
-            guard !FileInfoStore.shared.has(key), seen.insert(key).inserted else { return nil }
+            guard FileInfoStore.shared.needsProbe(key), seen.insert(key).inserted else { return nil }
             return (file, key)
         }
         guard !pending.isEmpty else { return }
