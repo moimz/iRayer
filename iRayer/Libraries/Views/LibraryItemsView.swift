@@ -298,6 +298,10 @@ struct LibraryItemsView: View {
         var parts: [String] = []
         if let year = item.year { parts.append(String(year)) }
         if item.isSeries { parts.append("\(item.files)편") }
+        // 재생 시간 (파일 정보를 다 읽은 작품만: 여러 파일이면 합, 시리즈는 모든 회차 합, 2026-12-14 사용자)
+        let files = itemFiles[item.key] ?? []
+        let durations = files.map { file in file.key.flatMap { FileInfoStore.shared.info(for: $0)?.duration } ?? 0 }
+        if !durations.isEmpty, durations.allSatisfy({ $0 > 0 }) { parts.append(Self.totalTimeText(durations.reduce(0, +))) }
         return parts.joined(separator: " · ")
     }
 
