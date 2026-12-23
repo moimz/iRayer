@@ -54,7 +54,8 @@ final class WebTabs {
 
     /// 받는 중인 것의 수: 받기(멈춘 것 빼고) + 재생하며 받기(기다림·받는 중·묶는 중). 사이드바 [다운로드] 배지·앱 끌 때 물음 (2026-11-08, 사용자)
     var activeDownloads: Int {
-        WebDownloads.shared.items.filter(\.isActive).count + busyCaptures.count
+        // 바뀜 (2026-12-23): 웹에서 바로 받는 파일도 (끌 때 묻기·사이드바 뱃지)
+        WebDownloads.shared.items.filter(\.isActive).count + busyCaptures.count + WebFileDownloads.shared.activeCount
     }
 
     /// 재생하며 받기가 켜져 있거나 저장(묶기) 중인 탭들

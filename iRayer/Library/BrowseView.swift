@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 
 /// 폴더 화면으로 이동할 때 쓰는 경로
 struct FolderRoute: Hashable {
@@ -348,6 +349,8 @@ struct FolderView: View {
     @State private var actions = FileActionsModel()
     @State private var transfers = TransferCenter.shared
     @State private var folderOptions = FolderOptionsStore.shared
+    /// 그 밖의 파일 미리보기 (Quick Look, 2026-12-23)
+    @State private var previewURL: URL?
     @State private var showSettings = false
     /// 하위 폴더를 폴더 구역에 추가 (폴더 추가 화면)
     @State private var addingFolder: FolderSettingsView.Target?
@@ -422,6 +425,19 @@ struct FolderView: View {
                         }
                         .id(file.url)
                     }
+                    // 바뀜 (2026-12-23, 사용자): 그 밖의 파일 (아이폰·아이패드 기기 안 폴더) — 누르면 미리보기
+                    ForEach(shown.others) { file in
+                        selectable(file.fileItem) {
+                            Button {
+                                previewURL = file.url
+                            } label: {
+                                otherCard(file).returnHighlight(file.url)
+                            }
+                        } card: {
+                            otherCard(file)
+                        }
+                        .id(file.url)
+                    }
                 }
                 #if os(macOS)
                 // 카드 사이 빈 곳을 누르면 선택 해제 (카드 뒤에 깔아서 카드를 누를 때는 함께 불리지 않게)
@@ -435,6 +451,7 @@ struct FolderView: View {
             .modifier(MacSelectionKeys(model: self))
             #endif
             .showsReturnHighlight(ids: allItems.map { AnyHashable($0.url) }, proxy: proxy)
+            .quickLookPreview($previewURL, in: shown.others.map(\.url))
         }
         .navigationTitle(actions.isSelecting ? selectionTitle : current?.title ?? route.title)
         // 이 폴더 안에서만 찾기: 처음에는 숨어 있다가 목록을 아래로 당기면 나온다
@@ -498,9 +515,9 @@ struct FolderView: View {
                 }
             } else if !loaded {
                 ProgressView()
-            } else if !appliedFilter.isEmpty && shown.folders.isEmpty && shown.videos.isEmpty && shown.archives.isEmpty && shown.texts.isEmpty {
+            } else if !appliedFilter.isEmpty && shown.folders.isEmpty && shown.videos.isEmpty && shown.archives.isEmpty && shown.texts.isEmpty && shown.others.isEmpty {
                 ContentUnavailableView.search(text: filter)
-            } else if listing.folders.isEmpty && listing.videos.isEmpty && listing.archives.isEmpty && listing.texts.isEmpty {
+            } else if listing.folders.isEmpty && listing.videos.isEmpty && listing.archives.isEmpty && listing.texts.isEmpty && listing.others.isEmpty {
                 ContentUnavailableView("볼 수 있는 파일이 없습니다", systemImage: "folder",
                                        description: Text("영상과 압축 파일(zip·rar)만 표시합니다."))
             }
@@ -525,6 +542,7 @@ struct FolderView: View {
         result.videos = listing.videos.filter { KoreanIndex.matches(appliedFilter, in: $0.name) }
         result.archives = listing.archives.filter { KoreanIndex.matches(appliedFilter, in: $0.name) }
         result.texts = listing.texts.filter { KoreanIndex.matches(appliedFilter, in: $0.name) }
+        result.others = listing.others.filter { KoreanIndex.matches(appliedFilter, in: $0.name) }
         return result
     }
 
@@ -626,6 +644,15 @@ struct FolderView: View {
         }
     }
 
+    @ViewBuilder
+    private func otherCard(_ file: VideoFile) -> some View {
+        if viewMode == .poster {
+            PosterCard(title: file.name, subtitle: file.size.fileSizeText, progress: nil) { OtherFileCover(url: file.url) }
+        } else {
+            OtherFileCard(file: file)
+        }
+    }
+
     private func openText(_ file: VideoFile) {
         Task { await TextLauncher.shared.open(file) }
     }
@@ -636,6 +663,7 @@ struct FolderView: View {
     /// 바뀜 (2026-11-08): 텍스트 파일도
     private var allItems: [FileItem] {
         shown.folders.map(\.fileItem) + shown.videos.map(\.fileItem) + shown.archives.map(\.fileItem) + shown.texts.map(\.fileItem)
+            + shown.others.map(\.fileItem)
     }
 
     private var selectedItems: [FileItem] {
@@ -728,6 +756,8 @@ struct FolderView: View {
             openArchive(file)
         } else if let file = shown.texts.first(where: { $0.url == item.url }) {
             openText(file)
+        } else if let file = shown.others.first(where: { $0.url == item.url }) {
+            previewURL = file.url
         } else if let file = shown.videos.first(where: { $0.url == item.url }) {
             history?.path.append(file)
         }

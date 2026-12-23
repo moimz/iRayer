@@ -41,10 +41,12 @@ final class DockProgress {
         // 바뀜 (2026-12-12, 사용자): 라이브러리 다운로드(Downloads)와 파일 작업(복사·이동·압축 풀기)도 같이 센다
         let libraryJobs = Downloads.shared.jobs.filter { $0.failure == nil }
         let transfers = TransferCenter.shared.tasks.filter(\.isRunning)
-        let count = downloads.count + captures.count + libraryJobs.count + transfers.count
+        // 바뀜 (2026-12-23, 사용자): 웹 탐색에서 바로 받는 파일도 (WebFileDownloads)
+        let webFiles = WebFileDownloads.shared.activeItems
+        let count = downloads.count + captures.count + libraryJobs.count + transfers.count + webFiles.count
         guard count > 0 else { return nil }
         let fractions = downloads.compactMap(\.progress) + captures.compactMap { WebDownloadStatus.fraction($0) }
-            + libraryJobs.map { $0.fraction ?? 0 } + transfers.compactMap(\.fraction)
+            + libraryJobs.map { $0.fraction ?? 0 } + transfers.compactMap(\.fraction) + webFiles.compactMap(\.fraction)
         let fraction = fractions.isEmpty ? nil : fractions.reduce(0, +) / Double(fractions.count)
         return .init(count: count, percent: fraction.map { Int(($0 * 100).rounded()) })
     }

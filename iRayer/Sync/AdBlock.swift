@@ -12,6 +12,7 @@ import WebKit
 ///   `@@||example.com^`           그 사이트에서는 아무것도 막지 않는다 (예외)
 ///   `/ads/banner`                주소에 이 글이 들어간 요청을 막는다 (`*` 는 아무 글)
 ///   `! 메모`                     무시 (빈 줄도)
+///   `example.com$popup`          그 사이트에서 여는 팝업 허용, `example.com$popup-to` 그 사이트로 여는 팝업 허용 (WebPopupGuard, 2026-12-23)
 @Observable
 final class AdBlock {
     static let shared = AdBlock()
@@ -31,11 +32,15 @@ final class AdBlock {
     /// 사용자가 적은 규칙 글 그대로
     private(set) var text = ""
     /// 바뀜 (2026-11-12, 사용자): 클릭 아닌 window.open 은 막되, 페이지에는 가짜 창을 돌려줘 막힌 줄 모르게 (맥)
+    /// 바뀜 (2026-12-23, 사용자): 팝업 가드(WebPopupGuard) 켜고 끄기로 — 맥·아이폰·아이패드 모두
     private(set) var fakePopups = true
     /// 바뀜 (2026-11-12, 사용자): 누르지 않았는데 페이지가 다른 곳으로 가려 하면 묻는다 (맥)
     private(set) var confirmNavigation = true
     /// 사이트별 User-Agent (`host$ua=값` 줄, 2026-11-12). 광고 차단을 꺼도 쓴다
     private(set) var agentRules: [SiteAgent.Rule] = []
+    /// 팝업 허용 (2026-12-23, WebPopupGuard): `사이트$popup` — 이 사이트에서 여는 팝업 허용, `사이트$popup-to` — 이 사이트로 여는 팝업 허용
+    private(set) var popupAllowSites: [String] = []
+    private(set) var popupAllowTargets: [String] = []
     /// 예외 사이트 (`@@||host^` 줄): 광고 차단·가짜 창·이동 묻기를 모두 하지 않는다
     private(set) var exceptionHosts: [String] = []
     /// 마지막으로 만든 웹킷 규칙 수 (설정 화면에 보인다)
@@ -106,6 +111,7 @@ final class AdBlock {
         skippedLines = converted.skipped
         exceptionHosts = converted.exceptions
         agentRules = SiteAgent.rules(text)
+        (popupAllowSites, popupAllowTargets) = WebPopupGuard.rules(text)
         replaceHidingScript()
         guard enabled, !converted.rules.isEmpty,
               let data = try? JSONSerialization.data(withJSONObject: converted.rules),
@@ -246,7 +252,7 @@ final class AdBlock {
         var hosts: [String] = []
         for raw in text.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("!") || SiteAgent.isRule(line) { continue }
+            if line.isEmpty || line.hasPrefix("!") || SiteAgent.isRule(line) || WebPopupGuard.isRule(line) { continue }
             if let range = line.range(of: "##") {
                 let selector = line[range.upperBound...].trimmingCharacters(in: .whitespaces)
                 let domains = line[..<range.lowerBound].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }

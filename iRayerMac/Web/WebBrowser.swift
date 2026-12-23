@@ -14,6 +14,8 @@ final class WebBrowser: NSObject {
     static let dataStore = WKWebsiteDataStore(forIdentifier: storeID)
 
     @ObservationIgnored let webView: WKWebView
+    /// 팝업 가드 (2026-12-23, 사용자: PopupGuard 를 맥에도): 막은 팝업 목록은 주소칸 왼쪽 메뉴에서
+    let popupGuard: WebPopupGuard
 
     /// 주소창에 보일 지금 주소 (아무것도 열지 않았으면 nil)
     private(set) var url: URL?
@@ -51,6 +53,16 @@ final class WebBrowser: NSObject {
 
     /// 감지 목록이 속한 페이지 (같은 페이지를 새로고침하면 목록을 그대로 둔다)
     @ObservationIgnored private var detectedPage: String?
+    /// 페이지마다 감지 목록 (최근 30 페이지, 뒤로·앞으로 돌아왔을 때 되살린다)
+    @ObservationIgnored private var detectedByPage: [String: [WebMedia]] = [:]
+    @ObservationIgnored private var detectedOrder: [String] = []
+
+    private func rememberDetected(_ list: [WebMedia], for page: String) {
+        detectedByPage[page] = list
+        detectedOrder.removeAll { $0 == page }
+        detectedOrder.append(page)
+        while detectedOrder.count > 30 { detectedByPage[detectedOrder.removeFirst()] = nil }
+    }
 
     /// 요청을 보낼 때 본 헤더 (응답이 오면 영상인지 보고 버린다). 키: resourceLoadID
     @ObservationIgnored private var sentHeaders: [UInt64: [String: String]] = [:]
@@ -72,6 +84,7 @@ final class WebBrowser: NSObject {
         Self.setPrivate(config.preferences, "_setPageVisibilityBasedProcessSuppressionEnabled:", false)
         // 바뀜 (2026-11-12, 사용자): 광고 차단 규칙 (막힌 요청은 감지 목록에도 안 나온다)
         AdBlock.shared.attach(config.userContentController)
+        popupGuard = WebPopupGuard(controller: config.userContentController)
         webView = BrowserWebView(frame: .zero, configuration: config)
         // 바뀜 (2026-11-09, 사용자): 모니터가 꺼지거나 다른 창이 덮어도 페이지를 숨김(document.hidden)으로 보지 않게 —
         //   창이 가려졌는지 살피는 것을 끈다 (WebKit 비공개, macOS 10.14.4~. 없으면 건너뛴다). 모니터는 그대로 꺼진다
@@ -135,10 +148,20 @@ final class WebBrowser: NSObject {
         let clear = NSSelectorFromString("_clearBackForwardList")
         if webView.responds(to: clear) { webView.perform(clear) }
         detected = []
+        detectedByPage = [:]
+        detectedOrder = []
         sentHeaders = [:]
         detectedPage = nil
         url = nil
         title = nil
+    }
+
+    /// 지금 사이트의 팝업 허용을 켜고 끈 뒤 다시 연다 (규칙 글 `사이트$popup`)
+    func togglePopupsAllowed() {
+        guard let url else { return }
+        WebPopupGuard.setSiteAllowed(url, !WebPopupGuard.siteAllowed(url))
+        appLoad = (url, .now)
+        webView.reload()
     }
 
     func goBack() { webView.goBack() }
@@ -167,8 +190,11 @@ extension WebBrowser: WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         // 바뀜 (2026-11-12): 예외 사이트(@@)는 스크립트 팝업도 같은 화면에서 연다 (로그인 창 등). 우리가 연 것이므로 이동 묻기도 하지 않는다
+        // 바뀜 (2026-12-23): 팝업 가드가 있으면 여기까지 오는 것은 가드가 허용한 것(`$popup-to`), 팝업 허용(`$popup`) 사이트도 연다
+        let current = webView.url
         if navigationAction.targetFrame == nil,
-           navigationAction.navigationType == .linkActivated || AdBlock.shared.isException(webView.url) {
+           navigationAction.navigationType == .linkActivated || AdBlock.shared.isException(current)
+            || WebPopupGuard.guards(current) || WebPopupGuard.siteAllowed(current) {
             if let url = navigationAction.request.url { appLoad = (url, .now) }
             webView.load(navigationAction.request)
         }
@@ -188,6 +214,8 @@ extension WebBrowser: WKNavigationDelegate {
     /// 쿠키·로그인은 캐시와 따로라 남는다.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        // 바뀜 (2026-12-23, 사용자): <a download> 링크는 파일로 받는다 (WebFileDownloads, 아이폰과 같게)
+        if navigationAction.shouldPerformDownload { return decisionHandler(.download) }
         guard navigationAction.targetFrame?.isMainFrame == true else { return decisionHandler(.allow) }
         // 바뀜 (2026-11-12, 사용자): 누르지 않았는데 다른 곳으로 가려 하면 묻고, 거절하면 머문다. 팝업 가짜 창도 사이트에 맞게 다시 단다
         guard let target = navigationAction.request.url else { return decisionHandler(.allow) }
@@ -208,15 +236,20 @@ extension WebBrowser: WKNavigationDelegate {
                 self?.asking = false
                 WebLog.write("스크립트 이동 \(go ? "허락" : "거절"): \(target.absoluteString)")
                 guard go, let self else { return decisionHandler(.cancel) }
-                self.allowNavigation(to: target, decisionHandler)
+                self.allowNavigation(to: target, backForward: false, decisionHandler)
             }
             return
         }
-        allowNavigation(to: target, decisionHandler)
+        allowNavigation(to: target, backForward: navigationAction.navigationType == .backForward, decisionHandler)
     }
 
-    private func allowNavigation(to target: URL, _ decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-        PopupGuard.update(webView.configuration.userContentController, for: target)
+    private func allowNavigation(to target: URL, backForward: Bool,
+                                 _ decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        // 바뀜 (2026-12-23): 가짜 창만 주던 간이 가드(PopupGuard.swift) → 팝업 가드(WebPopupGuard, 맥·아이폰 같이)
+        popupGuard.update(for: target)
+        // 바뀜 (2026-12-23, 사용자: 뒤로 가면 늘 새로 불러온다): 뒤로·앞으로는 캐시를 비우지 않는다 — 캐시를 비우면 WebKit 의
+        // 뒤로/앞으로 캐시(보던 페이지를 메모리에 둔 것)도 같이 지워져 매번 서버에서 다시 불러왔다. 감지 목록은 페이지마다 기억해 되살린다
+        if backForward { return decisionHandler(.allow) }
         let caches: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache]
         webView.configuration.websiteDataStore.removeData(ofTypes: caches, modifiedSince: .distantPast) {
             decisionHandler(.allow)
@@ -266,6 +299,26 @@ extension WebBrowser: WKNavigationDelegate {
         }
     }
 
+    /// 바로 받아지는 파일은 받는다 (2026-12-23, 사용자: 아이폰처럼 맥도). 서버가 "내려받기"(attachment)라고 한 응답,
+    /// 웹뷰가 화면에 못 띄우는 형식(zip 등)의 페이지. 페이지 속 틀(iframe)은 attachment 일 때만 (광고가 몰래 받지 않게)
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
+        let disposition = (navigationResponse.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
+        let attachment = disposition.lowercased().trimmingCharacters(in: .whitespaces).hasPrefix("attachment")
+        if attachment || (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+            return decisionHandler(.download)
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        WebFileDownloads.shared.adopt(download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        WebFileDownloads.shared.adopt(download)
+    }
+
     /// 본문 프레임이 다른 페이지로 넘어가면 감지 목록을 비운다.
     /// 같은 페이지를 새로고침할 때는 그대로 둔다 — 새로고침한 페이지는 목록·영상을 캐시에서 꺼내 와 요청이 다시 안 보일 수 있다
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -275,7 +328,9 @@ extension WebBrowser: WKNavigationDelegate {
             return parts.string ?? ""
         }
         if page != detectedPage {
-            detected = []
+            // 떠나는 페이지의 감지 목록을 기억해 두고, 뒤로·앞으로 돌아온 페이지면 되살린다 (뒤로/앞으로 캐시에서 꺼낸 페이지는 요청이 다시 안 생긴다)
+            if let old = detectedPage, !detected.isEmpty { rememberDetected(detected, for: old) }
+            detected = page.flatMap { detectedByPage[$0] } ?? []
             sentHeaders = [:]
         }
         detectedPage = page

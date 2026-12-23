@@ -8,6 +8,8 @@ struct WebDownloadsView: View {
     @State private var downloads = WebDownloads.shared
     @State private var tabs = WebTabs.shared
     @State private var status = WebDownloadStatus.shared
+    /// 웹에서 바로 받는 파일 (2026-12-23)
+    @State private var files = WebFileDownloads.shared
 
     typealias Row = (key: String, entry: MacDownloadEntry)
 
@@ -40,7 +42,7 @@ struct WebDownloadsView: View {
     var body: some View {
         Group {
             // 바뀜 (2026-11-10, 사용자): 다른 맥 화면처럼 맨 위에 큰 제목
-            if downloads.items.isEmpty && captures.isEmpty && status.extras.isEmpty {
+            if downloads.items.isEmpty && captures.isEmpty && status.extras.isEmpty && files.items.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     MacPageTitle("다운로드", inset: false)
                         .padding(.horizontal, 20)
@@ -57,6 +59,13 @@ struct WebDownloadsView: View {
                         .listRowSeparator(.hidden)
                     ForEach(captures, id: \.self) { capture in
                         CaptureDownloadRow(capture: capture)
+                    }
+                    // 바뀜 (2026-12-23, 사용자): 웹에서 바로 받는 파일 (WebFileDownloads) — 밀거나 오른쪽 클릭으로 목록에서 제거
+                    ForEach(files.items) { item in
+                        WebFileDownloadRow(item: item)
+                            .contextMenu {
+                                Button(item.state == .running ? "취소" : "목록에서 제거", role: .destructive) { files.remove(item.id) }
+                            }
                     }
                     ForEach(downloads.items) { item in
                         DownloadRow(item: item)
@@ -80,8 +89,12 @@ struct WebDownloadsView: View {
             ToolbarSpacer(.flexible)
             ToolbarItem(placement: .primaryAction) {
                 // 바뀜 (2026-11-08, 사용자): 이 화면의 단추가 이것 하나라 ⓧ 대신 휴지통 그림 (목록에서만 지우고 파일은 그대로)
-                Button("완료된 항목 삭제", systemImage: "trash") { downloads.clearFinished() }
-                    .disabled(!downloads.items.contains { !$0.isActive } && !status.extras.values.contains { !$0.active })
+                Button("완료된 항목 삭제", systemImage: "trash") {
+                    downloads.clearFinished()
+                    files.clearFinished()
+                }
+                    .disabled(!downloads.items.contains { !$0.isActive } && !status.extras.values.contains { !$0.active }
+                              && !files.items.contains { $0.state != .running })
                     .help("다운로드 중이 아닌 항목을 목록에서 삭제합니다 (파일은 유지)")
             }
         }

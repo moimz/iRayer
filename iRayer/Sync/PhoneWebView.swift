@@ -9,6 +9,8 @@ import WebKit
 @Observable
 final class PhoneBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     let webView: WKWebView
+    /// 팝업 가드 (2026-12-23): 막은 팝업 목록은 페이지 메뉴에서
+    let popupGuard: WebPopupGuard
     private(set) var url: URL?
     private(set) var title: String?
     private(set) var canGoBack = false
@@ -27,6 +29,7 @@ final class PhoneBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         configuration.applicationNameForUserAgent = "Version/26.0 Mobile/15E148 Safari/604.1"
         // 바뀜 (2026-11-12, 사용자): 광고 차단 규칙
         AdBlock.shared.attach(configuration.userContentController)
+        popupGuard = WebPopupGuard(controller: configuration.userContentController)
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true
         super.init()
@@ -58,19 +61,97 @@ final class PhoneBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     /// 사이트별 UA (2026-11-12, 사용자): 바꿔야 하면 이 이동을 멈추고 새 UA 로 다시 연다
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-        guard navigationAction.targetFrame?.isMainFrame == true, let again = SiteAgent.prepare(webView, for: navigationAction) else {
-            return decisionHandler(.allow)
+    /// 바뀜 (2026-12-23): 데스크톱 웹사이트 요청을 이동마다 정하려고 preferences 가 있는 쪽으로 (다른 쪽은 이제 불리지 않는다)
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
+        // <a download> 링크는 아이폰에 받는다 (WebFileDownloads, 2026-12-23)
+        if navigationAction.shouldPerformDownload { return decisionHandler(.download, preferences) }
+        let desktop = isDesktop(navigationAction.request.url)
+        if navigationAction.targetFrame?.isMainFrame == true {
+            preferences.preferredContentMode = desktop ? .desktop : .recommended
+            // 팝업 가드를 이 사이트에 맞게 다시 단다 (허용 사이트·예외·꺼짐이면 뺀다)
+            popupGuard.update(for: navigationAction.request.url)
         }
-        decisionHandler(.cancel)
+        guard navigationAction.targetFrame?.isMainFrame == true,
+              let again = SiteAgent.prepare(webView, for: navigationAction, desktop: desktop) else {
+            return decisionHandler(.allow, preferences)
+        }
+        decisionHandler(.cancel, preferences)
         webView.load(again)
+    }
+
+    // MARK: - 데스크톱 웹사이트 요청 (2026-12-23, 사용자: 사파리처럼 주소창 메뉴에서)
+
+    /// 데스크톱으로 보는 사이트 (www 뗀 호스트, 이 기기에만 — 아이폰과 아이패드는 화면이 달라서)
+    private(set) var desktopHosts: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "webDesktopSites") ?? [])
+
+    private static func siteHost(_ url: URL?) -> String? {
+        guard var host = url?.host()?.lowercased() else { return nil }
+        if host.hasPrefix("www.") { host.removeFirst(4) }
+        return host
+    }
+
+    func isDesktop(_ url: URL?) -> Bool {
+        guard let host = Self.siteHost(url) else { return false }
+        return desktopHosts.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    /// 막은 팝업을 연다 (같은 화면에서, 목록에서는 뺀다)
+    func openBlocked(_ entry: WebPopupGuard.Entry) {
+        guard let url = URL(string: entry.url), url.scheme?.hasPrefix("http") == true else { return }
+        popupGuard.remove(entry.id)
+        webView.load(URLRequest(url: url))
+    }
+
+    /// 지금 사이트의 팝업 허용을 켜고 끈 뒤 다시 연다 (규칙 글 `사이트$popup`)
+    func togglePopupsAllowed() {
+        guard let url else { return }
+        WebPopupGuard.setSiteAllowed(url, !WebPopupGuard.siteAllowed(url))
+        webView.reload()
+    }
+
+    /// 지금 사이트를 데스크톱 ↔ 모바일로 바꾸고 다시 연다
+    func toggleDesktop() {
+        guard let url, let host = Self.siteHost(url) else { return }
+        if isDesktop(url) {
+            desktopHosts = desktopHosts.filter { !(host == $0 || host.hasSuffix("." + $0)) }
+        } else {
+            desktopHosts.insert(host)
+        }
+        UserDefaults.standard.set(Array(desktopHosts).sorted(), forKey: "webDesktopSites")
+        webView.reload()
+    }
+
+    /// 바로 받아지는 파일은 아이폰에 받는다 (2026-12-23, 사용자: 스트리밍 영상은 맥이, 바로 받는 파일은 아이폰이).
+    /// 받기로 보는 것: 서버가 "내려받기"(Content-Disposition: attachment)라고 한 응답, 웹뷰가 화면에 못 띄우는 형식(zip 등)의 페이지.
+    /// 웹뷰가 띄울 수 있는 것(mp4 를 바로 연 페이지, 그림, pdf)은 지금처럼 띄운다. 페이지 속 틀(iframe)은 attachment 일 때만 (광고가 몰래 받지 않게)
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
+        let disposition = (navigationResponse.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
+        let attachment = disposition.lowercased().trimmingCharacters(in: .whitespaces).hasPrefix("attachment")
+        if attachment || (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+            return decisionHandler(.download)
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        WebFileDownloads.shared.adopt(download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        WebFileDownloads.shared.adopt(download)
     }
 
     /// 새 창으로 여는 링크는 같은 화면에서 (누르지 않은 팝업은 막는다)
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil, navigationAction.navigationType == .linkActivated {
+        // 바뀜 (2026-12-23): 팝업 가드가 있으면 여기까지 오는 것은 가드가 허용한 것(`$popup-to` 사이트로 여는 팝업)이고,
+        // 팝업 허용(`$popup`)·예외 사이트는 사용자가 누른 팝업도 연다 (로그인 창 등). 모두 같은 화면에서
+        let current = webView.url
+        if navigationAction.targetFrame == nil,
+           navigationAction.navigationType == .linkActivated || WebPopupGuard.guards(current)
+            || WebPopupGuard.siteAllowed(current) || AdBlock.shared.isException(current) {
             webView.load(navigationAction.request)
         }
         return nil
@@ -125,6 +206,8 @@ struct PhoneWebView: View {
     @State private var keyboard = false
     @State private var sending = false
     @State private var downloads = MacDownloads.shared
+    /// 아이폰이 직접 받는 파일 (2026-12-23)
+    @State private var phoneDownloads = WebFileDownloads.shared
     /// 받는 중 팝업 (2026-11-11, 사용자)
     @State private var showDownloads = false
     @Namespace private var glass
@@ -201,6 +284,8 @@ struct PhoneWebView: View {
                 }
             }
             .toolbar(.hidden, for: .tabBar)
+            // 아이폰에 받기 시작하면 받기 목록을 띄운다 (받는 줄 모르고 지나치지 않게)
+            .onChange(of: phoneDownloads.showRequest) { showDownloads = true }
             .sheet(isPresented: $sending) {
                 if let url = browser.url {
                     SendToMacSheet(url: url, title: browser.title ?? url.host() ?? "")
@@ -225,7 +310,7 @@ struct PhoneWebView: View {
 
     /// 동그라미 유리 단추 + 오른쪽 위 빨간 숫자 (iPad 맥에 보내기 단추와 같은 크기)
     private var downloadsButton: some View {
-        let count = activeDownloads.count
+        let count = activeDownloads.count + phoneDownloads.activeCount
         return Button("다운로드", systemImage: "arrow.down.circle") { showDownloads = true }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
@@ -327,7 +412,7 @@ struct PhoneWebView: View {
                     keyboard = false
                 }
             } else {
-                bookmarkButton
+                pageMenu
                 Button { startEditing() } label: {
                     HStack(spacing: 4) {
                         if browser.url?.scheme == "https" {
@@ -365,13 +450,36 @@ struct PhoneWebView: View {
         .glassEffect(.regular.interactive(), in: .capsule)
     }
 
-    /// 지금 페이지를 즐겨찾기에 넣기·빼기 (★ 면 들어 있음)
-    private var bookmarkButton: some View {
-        let saved = bookmarks.bookmark(for: browser.url)
-        return Button(saved == nil ? "즐겨찾기에 추가" : "즐겨찾기에서 제거", systemImage: saved == nil ? "star" : "star.fill") {
-            guard let url = browser.url else { return }
-            if let saved { bookmarks.remove(saved.id) } else { bookmarks.add(title: browser.title ?? "", url: url) }
+    /// 바뀜 (2026-12-23, 사용자: 즐겨찾기 ★ 단추 대신 사파리처럼 메뉴, 맥과 같은 항목 — WebPageMenuItems)
+    private var pageMenu: some View {
+        let url = browser.url
+        let count = browser.popupGuard.blocked.count
+        return Menu {
+            WebPageMenuItems(url: url, title: browser.title, popupGuard: browser.popupGuard,
+                             togglePopups: { browser.togglePopupsAllowed() },
+                             openBlocked: { browser.openBlocked($0) },
+                             desktop: (browser.isDesktop(url), { browser.toggleDesktop() }))
+        } label: {
+            // 바뀜 (2026-12-23, 사용자): 아이폰 사파리와 같은 모양 (PageMenuIcon)
+            PageMenuIcon.image(width: 17, thickness: 2.2)
+                .frame(width: 28, height: 44)
+                .contentShape(.rect)
+                // 차단한 팝업 개수 (맥 도구 막대 뱃지와 같게)
+                .overlay(alignment: .topTrailing) {
+                    if count > 0 {
+                        Text("\(count)")
+                            .font(.system(size: 10, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 15, minHeight: 15)
+                            .background(.red, in: .capsule)
+                            .offset(x: 6, y: 4)
+                    }
+                }
         }
+        .accessibilityLabel("페이지 메뉴")
+        .accessibilityValue(count > 0 ? "차단한 팝업 \(count)개" : "")
         .disabled(browser.url == nil)
     }
 
@@ -422,16 +530,20 @@ struct PhoneWebView: View {
     /// 즐겨찾기 (맥과 같은 목록)
     /// 바뀜 (2026-11-10, 사용자): 위에 맥에 열린 탭 — 누르면 이 기기에서 그 페이지를 열고(맥과 상관없이), 왼쪽으로 밀면 맥에서 닫는다.
     ///   재생하며 받는 중인 탭은 닫을 수 없다
+    /// 바뀜 (2026-12-23, 사용자: 아이폰 사파리처럼): 주소칸을 누르면 즐겨찾기 격자(아이콘 + 이름), 그 아래 맥에 열린 탭
     private var favorites: some View {
         let macs = openMacTabs
-        return Group {
-            if bookmarks.items.isEmpty && macs.isEmpty {
-                ContentUnavailableView("즐겨찾기 없음", systemImage: "star",
-                                       description: Text("주소를 입력해 이동한 뒤, 다운로드할 영상이 있는 페이지에서 [맥에 보내기]를 누르세요."))
-            } else {
-                List {
-                    ForEach(macs, id: \.mac.macID) { entry in
-                        Section("\(entry.mac.name)에 열린 탭") {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                WebFavoritesGrid(tile: 60) { url in
+                    browser.open(url)
+                    stopEditing()
+                }
+                ForEach(macs, id: \.mac.macID) { entry in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(entry.mac.name)에 열린 탭")
+                            .font(.title3.bold())
+                        VStack(spacing: 0) {
                             ForEach(entry.tabs) { tab in
                                 Button {
                                     if let url = tab.url { browser.open(url) }
@@ -450,40 +562,26 @@ struct PhoneWebView: View {
                                             Image(systemName: "record.circle").foregroundStyle(.red)
                                         }
                                     }
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .contentShape(.rect)
                                 }
-                                .swipeActions(edge: .trailing) {
+                                .buttonStyle(.plain)
+                                .contextMenu {
                                     if !tab.busy {
-                                        Button("닫기", systemImage: "xmark", role: .destructive) { closeMacTab(tab, on: entry.mac) }
+                                        Button("탭 닫기", systemImage: "xmark", role: .destructive) { closeMacTab(tab, on: entry.mac) }
                                     }
                                 }
+                                if tab.id != entry.tabs.last?.id { Divider().padding(.leading, 14) }
                             }
                         }
-                    }
-                    if !bookmarks.items.isEmpty {
-                    Section("즐겨찾기") {
-                        ForEach(bookmarks.items) { item in
-                            Button {
-                                browser.open(item.url)
-                                stopEditing()
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title).lineLimit(1).foregroundStyle(.primary)
-                                    Text(URL(string: item.url)?.host() ?? item.url)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                            }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets { bookmarks.remove(bookmarks.items[index].id) }
-                        }
-                    }
+                        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
                     }
                 }
-                .scrollDismissesKeyboard(.immediately)
             }
+            .padding(20)
         }
+        .scrollDismissesKeyboard(.immediately)
         .background(Color(.systemBackground))
     }
 }
@@ -491,18 +589,40 @@ struct PhoneWebView: View {
 /// 웹 탐색 오른쪽 위 [다운로드]: 맥에서 받는 중인 것만 (끝난 것까지는 [다운로드] 화면, 2026-11-11 사용자)
 private struct ActiveDownloadsSheet: View {
     @State private var downloads = MacDownloads.shared
+    @State private var phone = WebFileDownloads.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let active = downloads.entries.filter(\.value.active).sorted { $0.value.since > $1.value.since }
         NavigationStack {
             Group {
-                if active.isEmpty {
-                    ContentUnavailableView("다운로드 중인 영상 없음", systemImage: "arrow.down.circle",
-                                           description: Text("맥에서 다운로드를 시작하면 여기에 표시됩니다."))
+                if active.isEmpty && phone.items.isEmpty {
+                    ContentUnavailableView("다운로드 중인 항목 없음", systemImage: "arrow.down.circle",
+                                           description: Text("맥에서 받기 시작한 영상과, 웹 페이지에서 이 기기로 받는 파일이 여기에 표시됩니다."))
                 } else {
-                    List(active, id: \.key) { row in
-                        MacDownloadRow(entry: row.value)
+                    List {
+                        // 바뀜 (2026-12-23, 사용자): 이 기기가 직접 받는 파일 (WebFileDownloads)
+                        if !phone.items.isEmpty {
+                            Section {
+                                ForEach(phone.items) { item in
+                                    WebFileDownloadRow(item: item)
+                                        .swipeActions {
+                                            Button(item.state == .running ? "취소" : "목록에서 제거", role: .destructive) { phone.remove(item.id) }
+                                        }
+                                }
+                            } header: {
+                                Text(UIDevice.current.userInterfaceIdiom == .pad ? "이 아이패드" : "이 아이폰")
+                            } footer: {
+                                Text("파일 앱 › iRayer › 다운로드 에 저장됩니다.")
+                            }
+                        }
+                        if !active.isEmpty {
+                            Section("맥") {
+                                ForEach(active, id: \.key) { row in
+                                    MacDownloadRow(entry: row.value)
+                                }
+                            }
+                        }
                     }
                 }
             }

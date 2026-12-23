@@ -63,11 +63,13 @@ enum SiteAgent {
     """, injectionTime: .atDocumentStart, forMainFrameOnly: false)
 
     /// 본 페이지 이동 직전에. UA 를 바꿔야 해서 이 이동을 멈췄으면 다시 열 요청을 돌려준다 (호출한 쪽이 cancel 하고 연다)
-    static func prepare(_ webView: WKWebView, for action: WKNavigationAction) -> URLRequest? {
+    /// desktop: 아이폰 "데스크톱 웹사이트 요청" 사이트 (2026-12-23) — 사이트 규칙이 없으면 맥 사파리 UA.
+    /// 웹뷰의 데스크톱 모드만으로는 UA 끝에 "Mobile/15E148" (applicationNameForUserAgent) 이 남아 모바일 화면을 주는 사이트가 있다
+    static func prepare(_ webView: WKWebView, for action: WKNavigationAction, desktop: Bool = false) -> URLRequest? {
         guard let url = action.request.url, url.scheme?.hasPrefix("http") == true else { return nil }
         let rule = rule(for: url)
         updateScript(webView.configuration.userContentController, chrome: rule?.preset == "chrome")
-        let wanted = rule?.agent ?? ""
+        let wanted = rule?.agent ?? (desktop ? presets["safari"] ?? "" : "")
         guard (webView.customUserAgent ?? "") != wanted else { return nil }
         webView.customUserAgent = wanted
         // 뒤로·앞으로·POST 는 다시 열지 않고 그대로 (다음 이동부터 새 UA)

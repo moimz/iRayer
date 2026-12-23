@@ -34,12 +34,19 @@ final class TransferActivity {
         let jobs = downloads.jobs.filter { $0.failure == nil }
         // 파일 작업은 서버와 주고받는 것만 (로컬 작업은 거의 즉시 끝난다, 2026-12-12 사용자)
         let transfers = TransferCenter.shared.tasks.filter { $0.isRunning && $0.usesNetwork }
-        let remaining = jobs.count + transfers.count
+        // 바뀜 (2026-12-23, 사용자): 웹 탐색에서 바로 받는 파일도 (WebFileDownloads)
+        let webFiles = WebFileDownloads.shared.activeItems
+        let remaining = jobs.count + transfers.count + webFiles.count
         guard remaining > 0 else { return nil }
         if let job = downloads.running ?? jobs.first {
             lastWasDownload = true
             // 퍼센트를 1% 단위로 (갱신을 줄인다)
             return .init(title: job.video.title, fraction: job.fraction.map { ($0 * 100).rounded(.down) / 100 },
+                         remaining: remaining, isDownload: true, finished: false)
+        }
+        if let file = webFiles.last {
+            lastWasDownload = true
+            return .init(title: file.name, fraction: file.fraction.map { ($0 * 100).rounded(.down) / 100 },
                          remaining: remaining, isDownload: true, finished: false)
         }
         // 먼저 넣은 것부터 하므로 목록의 끝이 지금 하는 것

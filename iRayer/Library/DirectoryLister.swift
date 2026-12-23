@@ -8,6 +8,9 @@ struct DirectoryListing {
     var archives: [VideoFile] = []
     /// 텍스트 파일 (텍스트 뷰어로 본다, 2026-11-08)
     var texts: [VideoFile] = []
+    /// 그 밖의 파일 (2026-12-23, 사용자: 웹 탐색에서 받은 파일처럼 iRayer 가 못 여는 것도 이 기기 폴더에서 보이고 지울 수 있게).
+    /// 아이폰·아이패드의 기기 안 폴더만 채운다. 누르면 미리보기(Quick Look)
+    var others: [VideoFile] = []
     /// 폴더가 바뀐 날짜 (날짜순 정렬)
     var folderDates: [URL: Date] = [:]
 
@@ -20,6 +23,7 @@ struct DirectoryListing {
             videos.sort { KoreanIndex.precedes($0.name, $1.name) }
             archives.sort { KoreanIndex.precedes($0.name, $1.name) }
             texts.sort { KoreanIndex.precedes($0.name, $1.name) }
+            others.sort { KoreanIndex.precedes($0.name, $1.name) }
         case .newest, .oldest:
             let newest = order == .newest
             func precedes(_ lhs: Date, _ rhs: Date, _ lhsName: String, _ rhsName: String) -> Bool {
@@ -30,6 +34,7 @@ struct DirectoryListing {
             videos.sort { precedes($0.modifiedAt, $1.modifiedAt, $0.name, $1.name) }
             archives.sort { precedes($0.modifiedAt, $1.modifiedAt, $0.name, $1.name) }
             texts.sort { precedes($0.modifiedAt, $1.modifiedAt, $0.name, $1.name) }
+            others.sort { precedes($0.modifiedAt, $1.modifiedAt, $0.name, $1.name) }
         }
     }
 }
@@ -64,7 +69,14 @@ enum DirectoryLister {
                 listing.archives.append(VideoFile(url: item.url, size: item.size, modifiedAt: item.modifiedAt, serverID: route.serverID))
             } else if TextBook.isText(item.url) {
                 listing.texts.append(VideoFile(url: item.url, size: item.size, modifiedAt: item.modifiedAt, serverID: route.serverID))
+            } else if showsOthers(route) {
+                listing.others.append(VideoFile(url: item.url, size: item.size, modifiedAt: item.modifiedAt, serverID: route.serverID))
             }
+        }
+        // 영상에 붙은 자막은 영상과 같이 다루므로 "그 밖의 파일" 에서 뺀다 (짝 없는 자막은 보인다)
+        if !listing.others.isEmpty {
+            let attached = Set(listing.videos.flatMap(\.subtitles))
+            listing.others.removeAll { attached.contains($0.url) }
         }
         // 라이브러리에 든 파일은 해시를 붙인다 (이어보기를 라이브러리와 같이 쓴다)
         let hashes = LibraryData.hashes(for: listing.videos.map { ($0.url, $0.size) }, serverID: route.serverID)
@@ -79,6 +91,15 @@ enum DirectoryLister {
         }
         listing.sort(by: .name)
         return listing
+    }
+
+    /// 그 밖의 파일도 보이는 폴더인지: 아이폰·아이패드의 기기 안 폴더(이 기기·추가한 폴더)
+    private static func showsOthers(_ route: FolderRoute) -> Bool {
+        #if os(iOS)
+        return route.url.isFileURL
+        #else
+        return false
+        #endif
     }
 
     /// 폴더 안의 모든 파일·폴더 (정렬 안 함). 파일 관리·압축 풀기에서도 쓴다.

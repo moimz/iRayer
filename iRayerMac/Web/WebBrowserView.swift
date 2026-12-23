@@ -16,7 +16,6 @@ struct WebBrowserView: View {
     /// 받는 중이라 닫기 전에 물을 탭 (사이트 닫기·탭 닫기)
     @State private var closing: (tab: UUID, closesTab: Bool)?
     @State private var showsSettings = false
-    @State private var showsBookmarks = false
     @State private var address = AddressController()
 
     var body: some View {
@@ -25,13 +24,36 @@ struct WebBrowserView: View {
             .allowsHitTesting(false)
             .overlay {
                 if browser.url == nil {
-                    // 아직 아무 페이지도 열지 않았을 때
-                    ContentUnavailableView("웹 탐색", systemImage: "globe",
-                                           description: Text("위 주소창에 주소나 검색어를 입력하세요."))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.background)
+                    // 아직 아무 페이지도 열지 않았을 때: 맥 사파리 시작 페이지처럼 즐겨찾기 (2026-12-23, 사용자)
+                    ScrollView {
+                        WebFavoritesGrid(tile: 72) { open($0) }
+                            .frame(maxWidth: 760, alignment: .leading)
+                            .padding(.horizontal, 40)
+                            .padding(.vertical, 48)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.background)
                 }
             }
+            // 바뀜 (2026-12-23, 사용자): 페이지가 열려 있을 때 주소칸을 누르면 맥 사파리처럼 주소칸 아래에 즐겨찾기 판
+            .overlay(alignment: .top) {
+                if address.focused, browser.url != nil {
+                    ScrollView {
+                        WebFavoritesGrid(tile: 72) { open($0) }
+                            .padding(28)
+                    }
+                    .frame(maxWidth: 760, maxHeight: 460)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 18))
+                    .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.separator, lineWidth: 0.5) }
+                    .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
+                    .padding(.top, 8)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: address.focused)
             .overlay(alignment: .top) {
                 if browser.isLoading {
                     ProgressView(value: browser.progress)
@@ -68,15 +90,9 @@ struct WebBrowserView: View {
                 ToolbarSpacer(.flexible)
                 // 바뀜 (2026-11-07): 즐겨찾기·주소칸·닫기·이동을 도구 막대 칸으로 나눔 (한 칸에 몰면 단추마다 도움말이 따로 뜨지 않고 누름이 주소칸에 먹혔다)
                 ToolbarItemGroup(placement: .primaryAction) {
-                    // 페이지가 없으면 즐겨찾기 목록, 열려 있으면 즐겨찾기 추가(☆)·빼기(★)
-                    Button(leadingTitle, systemImage: leadingSymbol) { leadingAction() }
-                        .help(leadingTitle)
-                        .popover(isPresented: $showsBookmarks, arrowEdge: .bottom) {
-                            BookmarkList { url in
-                                showsBookmarks = false
-                                browser.open(url)
-                            }
-                        }
+                    // 바뀜 (2026-12-23, 사용자): 즐겨찾기 ☆ 단추 자리에 아이폰처럼 페이지 메뉴 (사파리 모양 아이콘)
+                    pageMenu
+                        .help("페이지 메뉴")
                     // 라이브러리 화면의 찾기 칸과 비슷한 둥근 칸 (돋보기·✕ 없는 글 칸)
                     AddressField(url: browser.url, controller: address) { browser.open($0) }
                         // 바뀜 (2026-11-07): 100 좁게, 도구 막대 유리 위에 한 겹 더 그리던 음영은 뺌 (사용자)
@@ -161,25 +177,32 @@ struct WebBrowserView: View {
         .help(tabs.tabs.count > 1 ? "탭 \(tabs.tabs.count)개 (새 탭·탭 오가기)" : "탭 (새 탭·탭 오가기)")
     }
 
-    /// 주소칸 왼쪽 단추: 페이지가 없으면 즐겨찾기 목록, 있으면 추가(☆)·빼기(★)
-    private var leadingSaved: Bool { bookmarks.bookmark(for: browser.url) != nil }
-    private var leadingTitle: String {
-        browser.url == nil ? "즐겨찾기 목록" : (leadingSaved ? "즐겨찾기에서 제거" : "즐겨찾기에 추가")
-    }
-    private var leadingSymbol: String {
-        browser.url == nil ? "book" : (leadingSaved ? "star.fill" : "star")
+    /// 주소칸 왼쪽 페이지 메뉴 (2026-12-23, 사용자: 즐겨찾기 단추 자리에, 아이폰과 같은 항목 — WebPageMenuItems)
+    private var pageMenu: some View {
+        Menu {
+            WebPageMenuItems(url: browser.url, title: browser.title, popupGuard: browser.popupGuard,
+                             togglePopups: { browser.togglePopupsAllowed() },
+                             openBlocked: { openBlocked($0) })
+        } label: {
+            Label { Text("페이지 메뉴") } icon: { PageMenuIcon.image(width: 16, thickness: 2.2) }
+                .labelStyle(.iconOnly)
+        }
+        .badge(browser.popupGuard.blocked.count)
+        .disabled(browser.url == nil)
     }
 
-    private func leadingAction() {
-        guard let url = browser.url else {
-            showsBookmarks.toggle()
-            return
-        }
-        if let saved = bookmarks.bookmark(for: url) {
-            bookmarks.remove(saved.id)
-        } else {
-            bookmarks.add(title: browser.title ?? "", url: url)
-        }
+    /// 즐겨찾기를 골랐을 때: 그 주소로 가고 주소칸 포커스를 뺀다
+    private func open(_ url: String) {
+        address.resign()
+        browser.open(url)
+    }
+
+    /// 차단한 팝업은 새 탭에서 연다 (보던 페이지는 그대로)
+    private func openBlocked(_ entry: WebPopupGuard.Entry) {
+        guard let url = URL(string: entry.url), url.scheme?.hasPrefix("http") == true else { return }
+        browser.popupGuard.remove(entry.id)
+        tabs.add()
+        tabs.tabs.first { $0.id == tabs.currentID }?.browser.open(url.absoluteString)
     }
 
     /// 보이지 않는 단추로 단축키만 (웹 탐색 화면에 있을 때)
@@ -198,62 +221,6 @@ struct WebBrowserView: View {
 
     static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
-    }
-}
-
-/// 도구 막대 즐겨찾기 목록 (누르면 이동). 이름 바꾸기·지우기·순서는 설정 패널에서
-private struct BookmarkList: View {
-    @State private var bookmarks = WebBookmarks.shared
-    let onOpen: (String) -> Void
-
-    var body: some View {
-        Group {
-            if bookmarks.items.isEmpty {
-                ContentUnavailableView("즐겨찾기 없음", systemImage: "star",
-                                       description: Text("도구 막대의 ☆ 로 현재 사이트를 추가하세요."))
-                    .frame(width: 280, height: 180)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(bookmarks.items) { item in
-                            BookmarkListRow(item: item) { onOpen(item.url) }
-                        }
-                    }
-                    .padding(.vertical, 6)
-                }
-                .frame(width: 300)
-                .frame(maxHeight: 420)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
-/// 즐겨찾기 목록 한 줄. 바뀜 (2026-11-10, 사용자): 마우스를 올리면 둥근 바탕이 깔린다 (어느 줄을 누를지 보이게)
-private struct BookmarkListRow: View {
-    let item: WebBookmarks.Bookmark
-    let onOpen: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).lineLimit(1)
-                Text(URL(string: item.url)?.host() ?? item.url)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(.primary.opacity(hovering ? 0.08 : 0), in: .rect(cornerRadius: 6))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 6)
-        .onHover { hovering = $0 }
-        .help(item.url)
     }
 }
 
@@ -731,6 +698,8 @@ struct AddressField: NSViewRepresentable {
         controller.field = field
         controller.onSubmit = { [weak coordinator = context.coordinator] in coordinator?.submit(field) }
         context.coordinator.field = field
+        context.coordinator.controller = controller
+        field.onFocus = { [weak controller] in controller?.focusChanged(true) }
         return field
     }
 
@@ -750,11 +719,17 @@ struct AddressField: NSViewRepresentable {
         var onSubmit: (String) -> Void
         var url: URL?
         weak var field: NSTextField?
+        weak var controller: AddressController?
         /// 사용자가 글을 고쳤는지 (페이지가 바뀌거나 보내면 풀린다)
         var edited = false
         init(onSubmit: @escaping (String) -> Void) { self.onSubmit = onSubmit }
 
         func controlTextDidChange(_ notification: Notification) { edited = true }
+
+        /// 주소칸에서 나감 (다른 곳을 누르거나 Esc·Return)
+        func controlTextDidEndEditing(_ notification: Notification) {
+            MainActor.assumeIsolated { controller?.focusChanged(false) }
+        }
 
         /// Esc: 고친 글을 버리고 페이지 주소로
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -785,22 +760,50 @@ struct AddressField: NSViewRepresentable {
 }
 
 /// 이동(→) 단추가 주소칸의 글을 보내게 잇는다
+/// 바뀜 (2026-12-23, 사용자: 주소칸을 누르면 맥 사파리처럼 즐겨찾기): 주소칸 포커스를 알린다
 @MainActor
+@Observable
 final class AddressController {
-    weak var field: NSTextField?
-    var onSubmit: (() -> Void)?
+    @ObservationIgnored weak var field: NSTextField?
+    @ObservationIgnored var onSubmit: (() -> Void)?
+    /// 주소칸에 커서가 있는지
+    private(set) var focused = false
+    @ObservationIgnored private var blurTask: Task<Void, Never>?
 
     func submit() { onSubmit?() }
+
+    func focusChanged(_ on: Bool) {
+        blurTask?.cancel()
+        if on {
+            focused = true
+        } else {
+            // 즐겨찾기 판을 누르는 순간 포커스가 빠져도 그 누름이 먹히게 조금 뒤에 닫는다
+            blurTask = Task {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+                focused = false
+            }
+        }
+    }
+
+    /// 주소칸 포커스를 뺀다 (즐겨찾기를 고른 뒤)
+    func resign() {
+        field?.window?.makeFirstResponder(nil)
+        focusChanged(false)
+    }
 }
 
 /// 누르거나 Tab 으로 들어오면 글 전체를 고르는 글 칸
 /// 바뀜 (2026-11-07): 검색 칸 → 글 칸
 private final class SelectAllTextField: NSTextField {
     private var selectsOnMouseUp = false
+    /// 포커스를 받았을 때 (즐겨찾기 판을 띄운다)
+    var onFocus: (() -> Void)?
 
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became {
+            onFocus?()
             selectsOnMouseUp = NSApp.currentEvent?.type == .leftMouseDown
             // 키보드로 들어온 때는 바로 (누른 때는 누르는 동안 커서가 놓이므로 뗀 뒤에)
             DispatchQueue.main.async { [weak self] in self?.currentEditor()?.selectAll(nil) }

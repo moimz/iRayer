@@ -6,6 +6,14 @@ struct AdBlockSettings: View {
     @State private var draft = AdBlock.shared.text
     @State private var saveTask: Task<Void, Never>?
 
+    private var popupFooter: String {
+        var text = "새 창(팝업)으로 여는 모든 것을 차단하고 주소만 모읍니다. 차단한 팝업은 주소칸 왼쪽 메뉴에서 선택해 엽니다. 허용 규칙: `사이트$popup`(그 사이트의 팝업 허용), `사이트$popup-to`(그 사이트로 여는 팝업 허용). 예외(@@) 사이트는 차단하지 않습니다."
+        #if os(macOS)
+        text += " 클릭 없이 다른 페이지로 이동하려 하면 확인합니다 (폰에서 원격으로 연 탭 제외)."
+        #endif
+        return text + " 다음에 여는 페이지부터 적용됩니다."
+    }
+
     var body: some View {
         Form {
             Section {
@@ -13,15 +21,15 @@ struct AdBlockSettings: View {
             } footer: {
                 Text(status)
             }
-            #if os(macOS)
-            // 바뀜 (2026-11-12, 사용자): 팝업 가짜 창·스크립트 이동 묻기 (지금은 맥만)
+            // 바뀜 (2026-12-23, 사용자): 팝업 차단은 팝업 가드로 바뀌고 아이폰·아이패드에도. 클릭 없는 이동 확인은 맥만
             Section {
-                Toggle("팝업 차단 (가짜 창 반환)", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
+                Toggle("팝업 차단", isOn: Binding(get: { adBlock.fakePopups }, set: { adBlock.update(fakePopups: $0) }))
+                #if os(macOS)
                 Toggle("클릭 없는 이동 확인", isOn: Binding(get: { adBlock.confirmNavigation }, set: { adBlock.update(confirmNavigation: $0) }))
+                #endif
             } footer: {
-                Text("스크립트 팝업은 열지 않고 열린 것처럼 처리합니다. 클릭 없이 다른 페이지로 이동하려 하면 확인합니다 (폰에서 원격으로 연 탭 제외). 예외(@@) 사이트는 적용하지 않습니다. 다음에 여는 페이지부터 적용됩니다.")
+                Text(popupFooter)
             }
-            #endif
             Section {
                 TextEditor(text: $draft)
                     .font(.system(.body, design: .monospaced))
