@@ -30,6 +30,8 @@ struct IRayerApp: App {
         // 바뀜 (2026-11-12, 사용자): 앱 잠금 — 앱 전환 화면에서 흐리게, 돌아오면 Face ID (처음 켤 때도)
         .onChange(of: scenePhase, initial: true) { _, phase in AppLock.shared.scenePhaseChanged(phase) }
         .onChange(of: scenePhase) { _, phase in
+            // 새로 들어온 파일도 백업에서 빼기 (꺼 두었을 때만, 2026-12-31 사용자)
+            if phase != .inactive { DeviceBackup.refresh() }
             // 앱으로 돌아올 때마다 자동 잠금 설정을 다시 적용한다 (재생 중이면 플레이어가 다시 끈다)
             if phase == .active {
                 AppSettings.shared.applyIdleTimer(playing: ExternalDisplay.shared.player != nil)

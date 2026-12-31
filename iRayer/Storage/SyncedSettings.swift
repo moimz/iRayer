@@ -95,6 +95,27 @@ final class WebBookmarks {
         save(changed: [id])
     }
 
+    /// 수정 창에 띄울 항목 (WebFavoritesGrid 의 메뉴가 넣고, 웹 탐색 화면의 bookmarkEditor 가 띄운다, 2026-12-27)
+    var editing: Bookmark?
+
+    /// 입력한 주소 (https:// 를 빼고 적어도 된다). 주소가 아니면 nil
+    static func address(from text: String) -> String? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !text.contains(" ") else { return nil }
+        let full = text.contains("://") ? text : "https://" + text
+        guard let url = URL(string: full), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host()?.isEmpty == false else { return nil }
+        return url.absoluteString
+    }
+
+    func update(_ id: String, title: String, url: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }), let address = Self.address(from: url) else { return }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        items[index].title = title.isEmpty ? (URL(string: address)?.host() ?? address) : title
+        items[index].url = address
+        items[index].updatedAt = .now
+        save(changed: [id])
+    }
+
     func rename(_ id: String, to title: String) {
         guard let index = items.firstIndex(where: { $0.id == id }), !title.isEmpty else { return }
         items[index].title = title

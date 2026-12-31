@@ -1110,7 +1110,8 @@ final class PlayerModel {
             if finished { $0.watchedAt = .now }
         }
         // 홈의 이어보기에 쓴다 (몇 초 보다 만 영상은 남기지 않는다)
-        if position > 30 || finished {
+        // 맥이 받은 파일(MacFiles)은 위치만 남긴다 — 맥 주소가 바뀌면 이어보기 목록에서 열 수 없다 (2026-12-27)
+        if position > 30 || finished, !MacFileProtocol.isMacFile(recordFile.url) {
             WatchHistory.shared.record(recordFile, finished: finished)
         }
     }

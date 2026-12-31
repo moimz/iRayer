@@ -19,6 +19,8 @@ enum RemoteMailbox {
         var found: [MacFound] = []
         /// 맥에 열린 탭 (2026-11-10, 사용자: 폰 즐겨찾기 위에 보인다. 켜져 있음 기록은 동기화 엔진이라 늦어서 여기에도)
         var tabs: [MacPresence.Tab]?
+        /// 받은 파일을 내주는 서버 (2026-12-27, MacFiles)
+        var server: MacFileEndpoint?
     }
 
     private static let database = CKContainer(identifier: "iCloud.com.moimz.iRayer").privateCloudDatabase

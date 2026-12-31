@@ -65,12 +65,12 @@ struct WebMedia: Identifiable, Equatable {
         if kind != .file {
             let base = pageTitle.map(Self.safe).flatMap { $0.isEmpty ? nil : $0 }
                 ?? Self.safe((url.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? "video"))
-            return base + ".mp4"
+            return FileName.shortened(base + ".mp4")
         }
         let last = url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
-        if !(last as NSString).pathExtension.isEmpty, last.count > 3 { return Self.safe(last) }
+        if !(last as NSString).pathExtension.isEmpty, last.count > 3 { return FileName.shortened(Self.safe(last)) }
         let base = pageTitle.map(Self.safe).flatMap { $0.isEmpty ? nil : $0 } ?? "video"
-        return base + "." + Self.fileExtension(for: mimeType)
+        return FileName.shortened(base + "." + Self.fileExtension(for: mimeType))
     }
 
     static func fileExtension(for mime: String) -> String {

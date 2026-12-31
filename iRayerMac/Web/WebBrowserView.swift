@@ -69,6 +69,7 @@ struct WebBrowserView: View {
             // 바뀜 (2026-11-08, 사용자): 웹뷰를 좁히는 것은 감지된 영상 패널만. 설정은 라이브러리 설정처럼 위에 떠서 덮는다
             //   (감지된 영상 패널이 열려 있어도 그 위에 겹쳐 뜬다, 둘을 따로 열고 닫음)
             .background { zoomShortcuts }
+            .modifier(BookmarkEditor())
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
                     Button("뒤로", systemImage: "chevron.left") { browser.goBack() }
@@ -367,7 +368,7 @@ struct RemoteControlSection: View {
             Toggle("원격 제어", isOn: $remoteEnabled)
                 .onChange(of: remoteEnabled) { MacRemoteHost.shared.setEnabled(remoteEnabled) }
         } footer: {
-            Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 다운로드하고, 열린 탭을 확인하거나 닫을 수 있습니다.")
+            Text("켜면 아이폰·아이패드 웹 탐색에서 이 맥으로 페이지를 보내 다운로드하고, 열린 탭을 확인하거나 닫을 수 있습니다. 같은 네트워크에서는 이 맥에 다운로드한 파일을 재생·이동·삭제할 수 있습니다.")
         }
     }
 }

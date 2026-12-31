@@ -43,6 +43,7 @@ final class MacRemoteHost {
         loop = nil
         remoteTabs = [:]
         lastOutbox = nil
+        MacFileServer.shared.stop()
         remote.presence.remove(macID)
         Task {
             await SyncEngine.shared.sendNow("원격: 끔")
@@ -54,13 +55,18 @@ final class MacRemoteHost {
     /// 동기화를 시작한 뒤 한 번 (원격 제어를 껐으면 하지 않는다)
     func start() {
         guard timer == nil, Self.isEnabled else { return }
+        MacFileServer.shared.start()
         publishPresence(force: true)
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             MainActor.assumeIsolated { MacRemoteHost.shared.tick() }
         }
         loop = Task { [weak self] in
             // 지난번에 켰을 때 쓴 찾은 영상은 탭이 없어졌으니 비운다
-            if let self { await RemoteMailbox.writeOutbox(self.macID, .init()) }
+            if let self {
+                await RemoteMailbox.writeOutbox(self.macID, .init())
+                // 비우는 동안 쓴 것이 있으면 덮였을 수 있으니 다시 쓴다
+                self.lastOutbox = nil
+            }
             while !Task.isCancelled {
                 guard let self else { return }
                 await self.checkInbox()
@@ -127,6 +133,7 @@ final class MacRemoteHost {
         }
         outbox.found.sort { $0.tabID < $1.tabID }
         outbox.tabs = currentTabs
+        outbox.server = MacFileServer.shared.endpoint
         guard timer != nil, outbox != lastOutbox else { return }
         lastOutbox = outbox
         await RemoteMailbox.writeOutbox(macID, outbox)

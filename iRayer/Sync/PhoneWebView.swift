@@ -243,6 +243,7 @@ struct PhoneWebView: View {
                     .padding(.bottom, keyboard ? 8 : 0)
             }
         }
+            .modifier(BookmarkEditor())
             .navigationTitle("웹 탐색")
             .navigationBarTitleDisplayMode(.inline)
             // 바뀜 (2026-11-10, 사용자): 아이패드는 따로 줄을 두지 않고 내비게이션 막대에 — [앱 ‹] [‹ ›] (빈칸) [주소] (빈칸) [맥에 보내기]
@@ -582,58 +583,23 @@ struct PhoneWebView: View {
             .padding(20)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Color(.systemBackground))
+        // 바뀜 (2026-12-27, 사용자): 키보드 뒤까지 칠한다 — 키보드의 둥근 모서리·아래 여백으로 뒤 웹뷰의 흰 바탕이 보였다
+        .background { Color(.systemBackground).ignoresSafeArea() }
     }
 }
 
-/// 웹 탐색 오른쪽 위 [다운로드]: 맥에서 받는 중인 것만 (끝난 것까지는 [다운로드] 화면, 2026-11-11 사용자)
+/// 웹 탐색 ↓ 단추 시트. 바뀜 (2026-12-27, 사용자): 받는 중인 것만이 아니라 다운로드 화면과 똑같은 목록 (DownloadsList)
 private struct ActiveDownloadsSheet: View {
-    @State private var downloads = MacDownloads.shared
-    @State private var phone = WebFileDownloads.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let active = downloads.entries.filter(\.value.active).sorted { $0.value.since > $1.value.since }
         NavigationStack {
-            Group {
-                if active.isEmpty && phone.items.isEmpty {
-                    ContentUnavailableView("다운로드 중인 항목 없음", systemImage: "arrow.down.circle",
-                                           description: Text("맥에서 받기 시작한 영상과, 웹 페이지에서 이 기기로 받는 파일이 여기에 표시됩니다."))
-                } else {
-                    List {
-                        // 바뀜 (2026-12-23, 사용자): 이 기기가 직접 받는 파일 (WebFileDownloads)
-                        if !phone.items.isEmpty {
-                            Section {
-                                ForEach(phone.items) { item in
-                                    WebFileDownloadRow(item: item)
-                                        .swipeActions {
-                                            Button(item.state == .running ? "취소" : "목록에서 제거", role: .destructive) { phone.remove(item.id) }
-                                        }
-                                }
-                            } header: {
-                                Text(UIDevice.current.userInterfaceIdiom == .pad ? "이 아이패드" : "이 아이폰")
-                            } footer: {
-                                Text("파일 앱 › iRayer › 다운로드 에 저장됩니다.")
-                            }
-                        }
-                        if !active.isEmpty {
-                            Section("맥") {
-                                ForEach(active, id: \.key) { row in
-                                    MacDownloadRow(entry: row.value)
-                                }
-                            }
-                        }
-                    }
+            DownloadsList()
+                .navigationTitle("다운로드")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
                 }
-            }
-            .navigationTitle("다운로드 중")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-            }
-            // 당겨서·열 때 바로 받아 온다 (iCloud 알림이 늦을 때)
-            .refreshable { await SyncEngine.shared.syncNow() }
-            .task { await SyncEngine.shared.syncNow() }
         }
         .presentationDetents([.medium, .large])
     }

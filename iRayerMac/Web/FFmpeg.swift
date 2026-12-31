@@ -54,22 +54,30 @@ enum FFmpeg {
         return joined
     }
 
-    /// 트랙들(영상·소리)을 한 파일로. MP4 에 안 맞는 코덱이면 MKV 로. 만든 파일을 돌려준다
+    /// 트랙들(영상·소리)을 한 파일로. MP4 에 안 맞는 코덱이면 MKV 로. 만든 파일을 돌려준다.
+    /// 바뀜 (2026-12-27, 사용자): 깨진 AAC 소리가 하나만 있어도 합치기가 통째로 멈췄다 → 그러면 깨진 소리만 건너뛰고 다시 합친다
+    ///   (aac_adtstoasc 를 직접 주면 ffmpeg 가 못 읽는 묶음을 버리고 계속한다. 소리가 AAC 가 아니면 바로 실패해 다음으로 넘어간다)
     static func mux(_ inputs: [URL], to output: URL) async throws -> URL {
         var arguments: [String] = []
         for input in inputs { arguments += ["-i", input.path] }
         for index in inputs.indices { arguments += ["-map", "\(index)"] }
         arguments += ["-c", "copy"]
-        do {
-            try await run(arguments + ["-movflags", "+faststart", "-f", "mp4", output.path])
-            return output
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            let mkv = output.deletingPathExtension().appendingPathExtension("mkv")
-            try? FileManager.default.removeItem(at: output)
-            try await run(arguments + ["-f", "matroska", mkv.path])
-            return mkv
+        let mp4 = ["-movflags", "+faststart", "-f", "mp4"], mkv = ["-f", "matroska"]
+        let skipping = ["-bsf:a", "aac_adtstoasc"]
+        var failure: Error?
+        for (options, name) in [(mp4, "mp4"), (skipping + mp4, "mp4"), (mkv, "mkv"), (skipping + mkv, "mkv")] {
+            let file = output.deletingPathExtension().appendingPathExtension(name)
+            do {
+                try Task.checkCancellation()
+                try await run(arguments + options + [file.path])
+                if let failure { WebLog.write("합치기: \(options.joined(separator: " ")) 로 다시 해서 됨 (처음 오류: \(failure.localizedDescription))") }
+                return file
+            } catch {
+                try? FileManager.default.removeItem(at: file)
+                if Task.isCancelled { throw CancellationError() }
+                failure = failure ?? error
+            }
         }
+        throw failure ?? Failure(message: "알 수 없는 오류")
     }
 }

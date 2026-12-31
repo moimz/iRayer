@@ -40,12 +40,45 @@ struct WebFavoritesGrid: View {
                         .buttonStyle(.plain)
                         .help(item.url)
                         .contextMenu {
+                            Button("즐겨찾기 수정", systemImage: "pencil") { bookmarks.editing = item }
                             Button("즐겨찾기 제거", systemImage: "star.slash", role: .destructive) { bookmarks.remove(item.id) }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/// 즐겨찾기 수정 창: 이름·주소 (2026-12-27, 사용자).
+/// 격자가 아니라 웹 탐색 화면에 붙인다 — 창이 뜨면 주소칸이 초점을 잃어 격자가 사라지고, 격자에 붙인 창도 같이 닫힌다
+struct BookmarkEditor: ViewModifier {
+    @State private var bookmarks = WebBookmarks.shared
+    @State private var title = ""
+    @State private var url = ""
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: bookmarks.editing?.id) {
+                guard let item = bookmarks.editing else { return }
+                title = item.title
+                url = item.url
+            }
+            .alert("즐겨찾기 수정", isPresented: Binding(
+                get: { bookmarks.editing != nil },
+                set: { if !$0 { bookmarks.editing = nil } }
+            ), presenting: bookmarks.editing) { item in
+                TextField("이름", text: $title)
+                TextField("주소", text: $url)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                Button("취소", role: .cancel) {}
+                Button("저장") { bookmarks.update(item.id, title: title, url: url) }
+                    .disabled(WebBookmarks.address(from: url) == nil)
+            }
     }
 }
 

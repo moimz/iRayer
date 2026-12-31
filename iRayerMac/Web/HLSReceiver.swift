@@ -134,6 +134,8 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
             // 3. 트랙마다 조각을 받아 이어 쓴다
             // 바뀜 (2026-11-11, 사용자: 진행률·속도가 몰려서 한 번에): 진행은 파일에 쓸 때가 아니라 받는 대로 (ReceiveMeter), 0.5초마다 알린다
             var keys: [URL: Data] = [:]
+            /// 다시 받아도 그대로 잘려 있던 조각 수
+            var oddSegments = 0
             let meter = ReceiveMeter(bytes: bytes, segments: doneSegments)
             let reporter = Task { [weak self] in
                 while !Task.isCancelled {
@@ -177,14 +179,11 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
                                 written += Int64(initData.count)
                                 lastMap = map
                             }
-                            // 조각 앞에 영상이 아닌 머리가 붙어 있으면 떼어 낸다 (unwrap)
-                            var payload = Self.unwrap(data)
-                            if let key = segment.key {
-                                if keys[key.url] == nil {
-                                    keys[key.url] = try await WebFetch.dataRetrying(WebFetch.request(key.url, for: media), session: session)
-                                }
-                                payload = Self.unwrap(try Self.decrypt(payload, key: keys[key.url]!, iv: key.iv ?? Self.sequenceIV(segment.sequence)))
+                            if let key = segment.key, keys[key.url] == nil {
+                                keys[key.url] = try await WebFetch.dataRetrying(WebFetch.request(key.url, for: media), session: session)
                             }
+                            let payload = try await wholePayload(data, of: segment, index: writeIndex, key: segment.key.flatMap { keys[$0.url] },
+                                                                 oddSegments: &oddSegments, session: session)
                             try handle.write(contentsOf: payload)
                             written += Int64(payload.count)
                             bytes += Int64(payload.count)
@@ -222,6 +221,38 @@ final class HLSReceiver: WebTransfer, @unchecked Sendable {
             if (error as NSError).code == NSURLErrorCancelled { return .fail("멈춤") }
             return .retry(error.localizedDescription)
         }
+    }
+
+    /// 조각의 알맹이: 앞에 붙은 영상이 아닌 머리를 떼고(unwrap) 암호를 푼다
+    private static func open(_ data: Data, segment: HLSPlaylist.Segment, key: Data?) throws -> Data {
+        guard let info = segment.key, let key else { return unwrap(data) }
+        return unwrap(try decrypt(unwrap(data), key: key, iv: info.iv ?? sequenceIV(segment.sequence)))
+    }
+
+    /// 바뀜 (2026-12-27, 사용자): 끝이 잘려 왔으면(SegmentCheck, 암호가 안 풀림) 두 번까지 다시 받는다.
+    /// 다시 받아도 크기가 같으면 원본이 그런 것이라 그대로 쓰고, 그런 조각이 셋이면 이 영상은 더 다시 받지 않는다
+    private func wholePayload(_ data: Data, of segment: HLSPlaylist.Segment, index: Int, key: Data?,
+                              oddSegments: inout Int, session: URLSession) async throws -> Data {
+        var data = data
+        var best: Data?
+        for attempt in 0...2 {
+            if attempt > 0 {
+                try await Task.sleep(for: .seconds(attempt))
+                var request = WebFetch.request(segment.url, for: media, range: segment.byteRange?.header)
+                request.cachePolicy = .reloadIgnoringLocalCacheData
+                let again = try await WebFetch.dataRetrying(request, session: session)
+                WebLog.write("HLS 조각 \(index) 이 잘려 있어 다시 받음: \(data.count) → \(again.count)바이트")
+                if again.count == data.count { break }
+                data = again
+            }
+            if let payload = try? Self.open(data, segment: segment, key: key) {
+                if oddSegments >= 3 || SegmentCheck.isWhole(payload) { return payload }
+                if payload.count > best?.count ?? -1 { best = payload }
+            }
+        }
+        guard let best else { throw DecryptFailure() }
+        oddSegments += 1
+        return SegmentCheck.trimmed(best)
     }
 
     private static func duration(_ list: HLSPlaylist.Media) -> Double {

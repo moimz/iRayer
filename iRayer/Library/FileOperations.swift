@@ -29,11 +29,13 @@ enum FileOperations {
     enum OperationError: LocalizedError {
         case alreadyExists(String)
         case cancelled
+        case incomplete(String)
 
         var errorDescription: String? {
             switch self {
             case .alreadyExists(let name): "같은 이름이 이미 있습니다: \(name)"
             case .cancelled: "취소했습니다."
+            case .incomplete(let name): "‘\(name)’ 을(를) 끝까지 읽지 못했습니다. 원본은 그대로 있습니다."
             }
         }
     }
@@ -186,6 +188,8 @@ enum FileOperations {
                 offset += Int64(data.count)
                 guard progress(Int64(data.count)), !Task.isCancelled else { throw OperationError.cancelled }
             }
+            // 도중에 끊겨 덜 읽혔으면 실패로 (이동이면 뒤이어 원본을 지우므로, 2026-12-27)
+            guard offset == item.size else { throw OperationError.incomplete(item.name) }
             try await writer.finish()
         } catch {
             await writer.abort()

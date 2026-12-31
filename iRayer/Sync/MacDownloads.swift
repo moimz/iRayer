@@ -19,6 +19,11 @@ struct MacDownloadEntry: Codable, Equatable {
     /// 예전 판이 올린 것에는 없다
     var duration: Double?
     var gaps: [[Double]]?
+    /// 다 받은 파일들 (2026-12-27: 폰에서 재생·이동·삭제). 예전 판이 올린 것에는 없다
+    var files: [MacDownloadFile]?
+
+    /// 다 받아 파일이 있는 항목인지 (파일 정보가 없는 예전 항목은 맥이 올린 글로 안다)
+    var isDone: Bool { !active && (files != nil || status.hasPrefix("완료") || status.hasPrefix("저장")) }
 
     /// 0 ~ 길이에서 빈 구간을 뺀 곳 = 받은 구간
     var received: [ClosedRange<Double>]? {
@@ -71,6 +76,14 @@ final class MacDownloads {
             entries[key] = nil
             stored[key] = nil
         }
+        save()
+        SyncEngine.shared.publish(Self.syncKind)
+    }
+
+    /// 하나만 목록에서 뺀다 (맥과 다른 기기에서도 빠진다, 파일은 그대로)
+    func remove(_ key: String) {
+        entries[key] = nil
+        stored[key] = nil
         save()
         SyncEngine.shared.publish(Self.syncKind)
     }

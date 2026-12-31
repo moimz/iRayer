@@ -757,7 +757,7 @@ final class WebCapture: NSObject {
     private static func safe(_ name: String) -> String {
         let bad = CharacterSet(charactersIn: "/\\:?%*|\"<>\n\r")
         let cleaned = name.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return cleaned.isEmpty ? "영상" : String(cleaned.prefix(120))
+        return cleaned.isEmpty ? "영상" : (FileName.shortened(String(cleaned.prefix(120)) + ".mp4") as NSString).deletingPathExtension
     }
 
     private static func uniqueFolder(_ url: URL) -> URL {

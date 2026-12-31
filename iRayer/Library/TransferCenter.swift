@@ -128,7 +128,7 @@ final class TransferCenter {
         let task = TransferTask(title: "\(Self.describe(items))을(를) '\(folder.name.isEmpty ? LocationStore.thisDeviceName : folder.name)'(으)로 \(verb)",
                                 systemImage: move ? "folder" : "doc.on.doc")
         task.total = items.reduce(0) { $0 + $1.size }
-        task.usesNetwork = items.contains { $0.serverID != nil } || folder.serverID != nil
+        task.usesNetwork = items.contains { $0.serverID != nil || !$0.url.isFileURL } || folder.serverID != nil
         enqueue(task) {
             var skipped = 0
             for item in items {
@@ -472,7 +472,7 @@ struct TransferListView: View {
     }
 }
 
-private struct TransferRow: View {
+struct TransferRow: View {
     let task: TransferTask
 
     var body: some View {

@@ -62,6 +62,10 @@ enum RemoteAccess {
             let token = Data("\(credential.username):\(credential.password)".utf8).base64EncodedString()
             request.setValue("Basic \(token)", forHTTPHeaderField: "Authorization")
         }
+        #if os(iOS)
+        // 맥이 받은 파일 (2026-12-27): 서명을 붙인다
+        MacFiles.shared.sign(&request)
+        #endif
         return request
     }
 

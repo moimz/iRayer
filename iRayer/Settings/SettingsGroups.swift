@@ -43,6 +43,9 @@ struct ReadingGroupSettings: View {
 /// iCloud·저장 공간 묶음: 동기화 상태 · 파일 작업 내역 · 캐시
 struct CloudGroupSettings: View {
     @State private var sync = SyncEngine.shared
+    #if os(iOS)
+    @AppStorage(DeviceBackup.key) private var backsUpDeviceFiles = true
+    #endif
 
     var body: some View {
         Form {
@@ -81,7 +84,7 @@ struct CloudGroupSettings: View {
                 #endif
             }
 
-            Section("파일") {
+            Section {
                 #if os(macOS)
                 LabeledContent("파일 작업 내역") {
                     Button("열기…") { TransferCenter.shared.showsList = true }
@@ -92,6 +95,15 @@ struct CloudGroupSettings: View {
                 } label: {
                     Label("파일 작업 내역", systemImage: "arrow.up.arrow.down")
                 }
+                // 바뀜 (2026-12-31, 사용자): 이 기기 폴더를 백업에서 뺄 수 있게 (DeviceBackup)
+                Toggle("이 기기 파일 백업", isOn: $backsUpDeviceFiles)
+                    .onChange(of: backsUpDeviceFiles) { DeviceBackup.changed() }
+                #endif
+            } header: {
+                Text("파일")
+            } footer: {
+                #if os(iOS)
+                Text("끄면 이 기기 폴더의 파일을 iCloud·컴퓨터 백업에서 제외합니다. 백업에서 복원할 때 이 파일은 돌아오지 않습니다. 기기별로 저장됩니다.")
                 #endif
             }
 
